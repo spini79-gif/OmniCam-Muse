@@ -93,12 +93,12 @@ fun MasterFilterScreen(padding: PaddingValues, scroll: NestedScrollConnection, s
     fun run(action: String, quiet: Boolean = false, work: suspend () -> String) {
         if (busy) return
         busy = true
-        if (!quiet) status = "正在$action…"
+        if (!quiet) status = "Trwa: $action…"
         scope.launch {
             val result = try {
                 withContext(Dispatchers.IO) { work() }
             } catch (error: Throwable) {
-                "$action 失败：${error.message ?: error.javaClass.simpleName}"
+                "Błąd ($action): ${error.message ?: error.javaClass.simpleName}"
             }
             if (!quiet) status = result
             busy = false
@@ -110,7 +110,7 @@ fun MasterFilterScreen(padding: PaddingValues, scroll: NestedScrollConnection, s
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
-        run("导入") {
+        run("import") {
             val header = MasterFilters.header(context)
             val failed = mutableListOf<String>()
             var done = 0
@@ -120,27 +120,27 @@ fun MasterFilterScreen(padding: PaddingValues, scroll: NestedScrollConnection, s
                     context.contentResolver.openInputStream(uri)!!.use { store.importCube(name, it, header) }
                     done++
                 } catch (error: Throwable) {
-                    failed += "$name（${error.message ?: error.javaClass.simpleName}）"
+                    failed += "$name (${error.message ?: error.javaClass.simpleName})"
                 }
             }
             buildString {
-                append("已导入 $done 个 LUT")
-                if (failed.isNotEmpty()) append("；${failed.size} 个失败：${failed.joinToString("、")}")
+                append("Zaimportowano LUT: $done")
+                if (failed.isNotEmpty()) append("; niepowodzenia (${failed.size}): ${failed.joinToString(", ")}")
             }
         }
     }
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        run("备份") {
+        run("kopia zapasowa") {
             context.contentResolver.openOutputStream(uri)!!.use { store.backup(it) }
-            "已备份，包含导入的 LUT"
+            "Zapisano kopię zapasową wraz z zaimportowanymi LUT"
         }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        run("恢复") {
+        run("przywracanie") {
             context.contentResolver.openInputStream(uri)!!.use { store.restore(it) }
-            "已从备份恢复"
+            "Przywrócono z kopii zapasowej"
         }
     }
 
@@ -160,37 +160,37 @@ fun MasterFilterScreen(padding: PaddingValues, scroll: NestedScrollConnection, s
             if (!hasCamera) {
                 Card(modifier = Modifier.padding(horizontal = 12.dp).padding(top = 12.dp)) {
                     Text(
-                        text = "还没有读到相机的滤镜列表，请先打开一次相机",
+                        text = "Nie odczytano jeszcze listy filtrów z aparatu — otwórz najpierw aplikację aparatu",
                         style = MiuixTheme.textStyles.body2,
                         modifier = Modifier.padding(16.dp),
                     )
                 }
             }
-            SmallTitle(text = "拍照模式")
+            SmallTitle(text = "Tryb zdjęcia")
             Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 SettingSwitch(
                     store = settings,
                     key = ModuleSettings.NORMAL_FOLLOWS_MASTER,
-                    title = "拍照模式同步大师滤镜列表",
-                    summary = "拍照、人像和哈苏超清（开启调色盘时）使用下面的顺序和显示状态，并加入大师的扩展滤镜",
+                    title = "Synchronizuj listę filtrów Master w trybie zdjęcia",
+                    summary = "Tryb zdjęcia, portret i Hasselblad Hi-Res (z włączoną paletą) używają poniższej kolejności, widoczności i rozszerzonych filtrów Master",
                 )
             }
-            SmallTitle(text = "特殊效果")
+            SmallTitle(text = "Efekty specjalne")
             Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 SettingSwitch(
                     store = settings,
                     key = ModuleSettings.MASTER_EFFECT_NEON,
-                    title = "霓虹",
-                    summary = "套用普通模式 800T 的光晕与颗粒",
+                    title = "Neon",
+                    summary = "Stosuje halację i ziarno z filtru 800T trybu zwykłego",
                 )
                 SettingSwitch(
                     store = settings,
                     key = ModuleSettings.MASTER_EFFECT_PORTRA,
-                    title = "和光",
-                    summary = "套用普通模式 Portra 的高光溢光，颗粒保持大师模式设置",
+                    title = "Portra Glow",
+                    summary = "Stosuje poświatę świateł z filtru Portra trybu zwykłego, zachowując ziarno trybu Master",
                 )
             }
-            SmallTitle(text = "显示中（${shown.size}）· 长按拖动排序")
+            SmallTitle(text = "Widoczne (${shown.size}) · Przytrzymaj i przeciągnij")
         }
         items(shown, key = { it.id }) { row ->
             FilterRow(
@@ -207,19 +207,19 @@ fun MasterFilterScreen(padding: PaddingValues, scroll: NestedScrollConnection, s
                         val to = rows.indexOfFirst { it.id == row.id }
                         draggingId = null
                         dragOffset = 0f
-                        if (from > 0 && to > 0 && from != to) run("排序", quiet = true) { store.move(from, to); "" }
+                        if (from > 0 && to > 0 && from != to) run("sortowanie", quiet = true) { store.move(from, to); "" }
                     },
                     onCancel = { draggingId = null; dragOffset = 0f; reload() },
                 ),
-                onToggle = { checked -> run("设置", quiet = true) { store.setVisible(row.id, checked); "" } },
+                onToggle = { checked -> run("zapis", quiet = true) { store.setVisible(row.id, checked); "" } },
                 onDelete = { pendingDelete = row },
             )
         }
         if (hidden.isNotEmpty()) {
             item(key = "hidden-title") {
-                SmallTitle(text = "已隐藏（${hidden.size}）")
+                SmallTitle(text = "Ukryte (${hidden.size})")
                 Text(
-                    text = "隐藏的滤镜不出现在滤镜条上，绑定它们的预设照常可用。",
+                    text = "Ukryte filtry nie pojawiają się na pasku filtrów, ale przypisane do nich presety nadal działają.",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
@@ -240,33 +240,33 @@ fun MasterFilterScreen(padding: PaddingValues, scroll: NestedScrollConnection, s
                             val to = rows.indexOfFirst { it.id == row.id }
                             draggingId = null
                             dragOffset = 0f
-                            if (from > 0 && to > 0 && from != to) run("排序", quiet = true) { store.move(from, to); "" }
+                            if (from > 0 && to > 0 && from != to) run("sortowanie", quiet = true) { store.move(from, to); "" }
                         },
                         onCancel = { draggingId = null; dragOffset = 0f; reload() },
                     ),
-                    onToggle = { checked -> run("设置", quiet = true) { store.setVisible(row.id, checked); "" } },
+                    onToggle = { checked -> run("zapis", quiet = true) { store.setVisible(row.id, checked); "" } },
                     onDelete = { pendingDelete = row },
                 )
             }
         }
         item(key = "manage") {
-            SmallTitle(text = "导入与备份", modifier = Modifier.padding(top = 8.dp))
+            SmallTitle(text = "Import i kopia zapasowa", modifier = Modifier.padding(top = 8.dp))
             Card(modifier = Modifier.padding(horizontal = 12.dp)) {
                 BasicComponent(
-                    title = "导入 LUT",
-                    summary = "可多选 Rec.709 的 .cube 文件",
+                    title = "Importuj LUT",
+                    summary = "Możesz zaznaczyć wiele plików .cube (Rec.709)",
                     onClick = { importLauncher.launch(arrayOf("*/*")) },
                     enabled = !busy,
                 )
                 BasicComponent(
-                    title = "备份配置",
-                    summary = "导出顺序、显示开关和导入的 LUT",
-                    onClick = { backupLauncher.launch("大师滤镜备份.zip") },
+                    title = "Utwórz kopię konfiguracji",
+                    summary = "Eksportuje kolejność, przełączniki widoczności i zaimportowane LUT",
+                    onClick = { backupLauncher.launch("kopia-filtrow-master.zip") },
                     enabled = !busy,
                 )
                 BasicComponent(
-                    title = "从备份恢复",
-                    summary = "覆盖当前配置和导入的 LUT",
+                    title = "Przywróć z kopii zapasowej",
+                    summary = "Nadpisuje bieżącą konfigurację i zaimportowane LUT",
                     onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     enabled = !busy,
                 )
@@ -284,11 +284,11 @@ fun MasterFilterScreen(padding: PaddingValues, scroll: NestedScrollConnection, s
 
     pendingDelete?.let { row ->
         ConfirmDialog(
-            title = "删除导入的滤镜",
-            message = "删除“${row.title}”？相机里绑定这个滤镜的预设也会一起删除。",
+            title = "Usuń zaimportowany filtr",
+            message = "Usunąć „${row.title}”? Presety w aparacie powiązane z tym filtrem również zostaną usunięte.",
             onConfirm = {
                 pendingDelete = null
-                run("删除") { store.deleteImported(row.id); "已删除“${row.title}”" }
+                run("usuwanie") { store.deleteImported(row.id); "Usunięto „${row.title}”" }
             },
             onDismiss = { pendingDelete = null },
         )
@@ -333,12 +333,12 @@ private fun FilterRow(
         }
         if (row.imported) {
             IconButton(onClick = onDelete, enabled = !busy) {
-                Icon(imageVector = MiuixIcons.Basic.Close, contentDescription = "删除", tint = colors.onSurfaceVariantSummary, modifier = Modifier.size(18.dp))
+                Icon(imageVector = MiuixIcons.Basic.Close, contentDescription = "Usuń", tint = colors.onSurfaceVariantSummary, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(4.dp))
         }
         if (row.fixed) {
-            Text(text = "固定", style = MiuixTheme.textStyles.body2, color = colors.onSurfaceVariantSummary, modifier = Modifier.padding(end = 4.dp))
+            Text(text = "Stały", style = MiuixTheme.textStyles.body2, color = colors.onSurfaceVariantSummary, modifier = Modifier.padding(end = 4.dp))
         } else {
             Switch(checked = row.visible, enabled = !busy, onCheckedChange = onToggle)
         }
@@ -415,8 +415,8 @@ private fun ConfirmDialog(title: String, message: String, onConfirm: () -> Unit,
                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TextButton(text = "取消", onClick = onDismiss, modifier = Modifier.weight(1f))
-                    TextButton(text = "删除", onClick = onConfirm, modifier = Modifier.weight(1f))
+                    TextButton(text = "Anuluj", onClick = onDismiss, modifier = Modifier.weight(1f))
+                    TextButton(text = "Usuń", onClick = onConfirm, modifier = Modifier.weight(1f))
                 }
             }
         }
