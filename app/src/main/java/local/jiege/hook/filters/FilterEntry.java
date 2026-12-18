@@ -23,13 +23,13 @@ public final class FilterEntry {
      * Stock filters are PRESET and get no label card.
      */
     public enum Category {
-        PRESET("预置滤镜", null),
-        CLASSIC("旧版经典", "旧版经典"),
-        FUJI("富士滤镜", "富士滤镜"),
-        LEICA("徕卡风格", "徕卡风格"),
-        RICOH("理光滤镜", "理光滤镜"),
-        FILM("胶片模拟", "胶片模拟"),
-        IMPORTED("导入滤镜", "导入滤镜");
+        PRESET("Filtry fabryczne", null),
+        CLASSIC("Klasyczne", "Klasyczne"),
+        FUJI("Filtry Fujifilm", "Filtry Fujifilm"),
+        LEICA("Styl Leica", "Styl Leica"),
+        RICOH("Filtry Ricoh", "Filtry Ricoh"),
+        FILM("Symulacje kliszy", "Symulacje kliszy"),
+        IMPORTED("Zaimportowane", "Zaimportowane");
 
         public final String displayName;
         /** White label card text, or null for the camera's own card. */
