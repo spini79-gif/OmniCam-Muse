@@ -36,6 +36,20 @@ def write_xml_strings(path: Path, data: dict[str, str]) -> None:
     lines.append("</resources>")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+def collect_pairs(orig_file: Path, pl_file: Path, lit_re: re.Pattern[str], pl_to_en: dict[str, str]) -> None:
+    if not orig_file.exists():
+        return
+    o_lits = lit_re.findall(orig_file.read_text(encoding="utf-8", errors="ignore"))
+    p_lits = lit_re.findall(pl_file.read_text(encoding="utf-8", errors="ignore"))
+    if len(o_lits) != len(p_lits):
+        return
+    for en_s, pl_s in zip(o_lits, p_lits):
+        if en_s == pl_s or "$" in pl_s or "$" in en_s:
+            continue
+        if en_s.startswith(("http", "com.", "android.", "/")):
+            continue
+        pl_to_en[pl_s] = en_s
+
 def main() -> None:
     orig_xml = read_xml_strings(ORIG_MAIN / "res/values/strings.xml")
     pl_xml = read_xml_strings(PL_MAIN / "res/values/strings.xml")
@@ -58,14 +72,7 @@ def main() -> None:
 
     for pl_file in src_files:
         orig_file = ORIG_MAIN / pl_file.relative_to(PL_MAIN)
-        if not orig_file.exists():
-            continue
-        o_lits = lit_re.findall(orig_file.read_text(encoding="utf-8", errors="ignore"))
-        p_lits = lit_re.findall(pl_file.read_text(encoding="utf-8", errors="ignore"))
-        if len(o_lits) == len(p_lits):
-            for en_s, pl_s in zip(o_lits, p_lits):
-            if en_s != pl_s and "$" not in pl_s and "$" not in en_s and not en_s.startswith(("http", "com.", "android.", "/")):
-                    pl_to_en[pl_s] = en_s
+        collect_pairs(orig_file, pl_file, lit_re, pl_to_en)
 
     helper_dir = PL_MAIN / "java/omnicam/lang"
     helper_dir.mkdir(parents=True, exist_ok=True)
