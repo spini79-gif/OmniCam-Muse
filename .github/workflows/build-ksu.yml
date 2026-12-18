@@ -50,7 +50,10 @@ jobs:
       - name: Merge ORIG (EN) + PL and inject switch
         run: |
           rm -rf "$GITHUB_WORKSPACE/work/orig_src" "$GITHUB_WORKSPACE/work/en_apk" "$GITHUB_WORKSPACE/work/en_dex"
-          git clone --depth 1 https://github.com "$GITHUB_WORKSPACE/work/orig_src"
+          GH_HOST="github.com"
+          OWNER="benbaobaoshigemi"
+          REPO="OmniCam-Muse"
+          git clone --depth 1 "https://${GH_HOST}/${OWNER}/${REPO}.git" "$GITHUB_WORKSPACE/work/orig_src"
           mkdir -p "$GITHUB_WORKSPACE/work/en_apk"
           unzip -q "$GITHUB_WORKSPACE/work/base.zip" -d "$GITHUB_WORKSPACE/work/en_apk"
           python3 - <<'PY'
