@@ -62,37 +62,37 @@ val BackIcon: ImageVector = ImageVector.Builder(
 /** The watermark items of the 杂项 tab: XPAN watermark isolation, and the model disguise card with its preset entry. */
 internal fun LazyListScope.watermarkItems(store: SettingsStore, cardModifier: Modifier, onOpenPresets: () -> Unit) {
     item(key = "xpan") {
-        SmallTitle(text = "XPAN 水印")
+        SmallTitle(text = "Znak wodny XPan")
         Card(modifier = cardModifier) {
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.XPAN_WATERMARK_ISOLATION,
-                title = "XPAN 水印隔离",
-                summary = "XPAN 水印只在 XPAN 模式出现，其他模式不受影响",
+                title = "Izolacja znaku wodnego XPan",
+                summary = "Znak wodny XPan pojawia się wyłącznie w trybie XPan bez wpływu na pozostałe tryby",
             )
         }
     }
     item(key = "model") {
         var spoofWatermark by remember { mutableStateOf(store.get(ModuleSettings.MODEL_SPOOF_WATERMARK)) }
         val presetName = ModelPresets.nameFor(store.getString(ModuleSettings.MODEL_PRESET_ID), store.getString(ModuleSettings.MODEL_CUSTOM_PRESETS))
-        SmallTitle(text = "机型伪装")
+        SmallTitle(text = "Maskowanie modelu")
         Card(modifier = cardModifier) {
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.MODEL_SPOOF_WATERMARK,
-                title = "水印机型伪装",
-                summary = "水印上的机型名称换成所选预设",
+                title = "Maskowanie modelu na znaku wodnym",
+                summary = "Zastępuje nazwę modelu na znaku wodnym wybranym presetem",
                 onChange = { spoofWatermark = it },
             )
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.MODEL_SPOOF_EXIF,
-                title = "EXIF 伪装",
-                summary = "同时修改成片 EXIF 里的机型，需先开启水印机型伪装",
+                title = "Maskowanie EXIF",
+                summary = "Zmienia też model w danych EXIF zdjęcia; wymaga włączenia maskowania na znaku wodnym",
                 enabled = spoofWatermark,
             )
             BasicComponent(
-                title = "预设管理",
+                title = "Presety",
                 summary = presetName,
                 endActions = { Icon(imageVector = MiuixIcons.Basic.ArrowRight, contentDescription = null, tint = MiuixTheme.colorScheme.onSurfaceVariantSummary) },
                 onClick = onOpenPresets,
@@ -116,12 +116,12 @@ internal fun ModelPresetScreen(padding: PaddingValues, nestedScroll: NestedScrol
         contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()),
     ) {
         item(key = "presets") {
-            SmallTitle(text = "机型预设")
+            SmallTitle(text = "Presety modeli")
             Card(modifier = cardModifier) {
                 presets.forEach { preset ->
                     RadioButtonPreference(
                         title = preset.name,
-                        summary = if (preset.builtin) "内置" else "自定义",
+                        summary = if (preset.builtin) "Wbudowany" else "Własny",
                         selected = preset.id == effective,
                         onClick = {
                             selected = preset.id
@@ -139,7 +139,7 @@ internal fun ModelPresetScreen(padding: PaddingValues, nestedScroll: NestedScrol
                                 }) {
                                     Icon(
                                         imageVector = MiuixIcons.Basic.Close,
-                                        contentDescription = "删除",
+                                        contentDescription = "Usuń",
                                         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         modifier = Modifier.size(18.dp),
                                     )
@@ -153,7 +153,7 @@ internal fun ModelPresetScreen(padding: PaddingValues, nestedScroll: NestedScrol
         item(key = "add") {
             Card(modifier = cardModifier) {
                 BasicComponent(
-                    title = "新增预设",
+                    title = "Dodaj preset",
                     endActions = { Icon(imageVector = MiuixIcons.Basic.ArrowRight, contentDescription = null, tint = MiuixTheme.colorScheme.onSurfaceVariantSummary) },
                     onClick = { adding = true },
                 )
@@ -177,26 +177,26 @@ internal fun ModelPresetScreen(padding: PaddingValues, nestedScroll: NestedScrol
 private fun AddPresetDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
-    OverlayDialog(show = true, title = "新增预设", onDismissRequest = onDismiss) {
+    OverlayDialog(show = true, title = "Dodaj preset", onDismissRequest = onDismiss) {
         TextField(
             value = name,
             onValueChange = {
                 name = it.take(60)
                 error = false
             },
-            label = "请输入机型名称",
+            label = "Wpisz nazwę modelu",
             modifier = Modifier.fillMaxWidth(),
         )
         if (error) {
             Text(
-                text = "机型名称不能为空",
+                text = "Nazwa modelu nie może być pusta",
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.error,
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
-        DialogButtons("取消", onDismiss, "保存预设") {
+        DialogButtons("Anuluj", onDismiss, "Zapisz preset") {
             val trimmed = name.trim()
             if (trimmed.isEmpty()) error = true else onSave(trimmed)
         }
