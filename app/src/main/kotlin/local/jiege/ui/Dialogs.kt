@@ -17,7 +17,7 @@ internal fun OverlayConfirmDialog(
     confirmText: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    dismissText: String = "取消",
+    dismissText: String = "Anuluj",
 ) {
     OverlayDialog(show = true, title = title, summary = summary, onDismissRequest = onDismiss) {
         DialogButtons(dismissText, onDismiss, confirmText, onConfirm)
