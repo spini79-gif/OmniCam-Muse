@@ -64,7 +64,7 @@ def main() -> None:
         p_lits = lit_re.findall(pl_file.read_text(encoding="utf-8", errors="ignore"))
         if len(o_lits) == len(p_lits):
             for en_s, pl_s in zip(o_lits, p_lits):
-                             if en_s != pl_s and "$" not in pl_s and "$" not in en_s and not en_s.startswith(("http", "com.", "android.", "/")):
+            if en_s != pl_s and "$" not in pl_s and "$" not in en_s and not en_s.startswith(("http", "com.", "android.", "/")):
                     pl_to_en[pl_s] = en_s
 
     helper_dir = PL_MAIN / "java/omnicam/lang"
