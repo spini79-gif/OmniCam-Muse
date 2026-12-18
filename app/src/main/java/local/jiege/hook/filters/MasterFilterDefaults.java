@@ -28,18 +28,18 @@ final class MasterFilterDefaults {
         List<FilterEntry> list = new ArrayList<>();
         X10Filters.add(list);
 
-        classic(list, "Radiance.cube.rgb.bin", "大师童话", true);
-        classic(list, "Emerald.cube.rgb.bin", "大师风光", true);
-        classic(list, "kodak.cube.rgb.bin", "菲林", true);
-        classic(list, "vivid-warm.cube.rgb.bin", "暖调", true);
-        classic(list, "fuji.cube.rgb.bin", "胶片", true);
-        classic(list, "morandi.cube.rgb.bin", "高级灰", false);
-        classic(list, "blackandwhite.cube.rgb.bin", "黑白", false);
-        classic(list, "mono.cube.rgb.bin", "单色", false);
-        classic(list, "cyberpunk-kitsch-3.1.CUBE.rgb.bin", "赛博朋克", false);
-        classic(list, "vivid-lut.cube.rgb.bin", "灰调", false);
+        classic(list, "Radiance.cube.rgb.bin", "Baśniowy Master", true);
+        classic(list, "Emerald.cube.rgb.bin", "Krajobraz Master", true);
+        classic(list, "kodak.cube.rgb.bin", "Film", true);
+        classic(list, "vivid-warm.cube.rgb.bin", "Ciepła tonacja", true);
+        classic(list, "fuji.cube.rgb.bin", "Klisza", true);
+        classic(list, "morandi.cube.rgb.bin", "Szlachetna szarość", false);
+        classic(list, "blackandwhite.cube.rgb.bin", "Czarno-biały", false);
+        classic(list, "mono.cube.rgb.bin", "Monochromatyczny", false);
+        classic(list, "cyberpunk-kitsch-3.1.CUBE.rgb.bin", "Cyberpunk", false);
+        classic(list, "vivid-lut.cube.rgb.bin", "Szara tonacja", false);
 
-        module(list, "LeicaM9.cube.rgb.bin", "徕卡M9", FilterEntry.Category.LEICA);
+        module(list, "LeicaM9.cube.rgb.bin", "Leica M9", FilterEntry.Category.LEICA);
 
         String[] fuji = {"ACROS", "ASTIA", "Classic Chrome", "ETERNA", "ETERNA BB", "Classic Neg.",
             "PRO Neg. Std", "PROVIA", "REALA ACE", "Velvia"};
