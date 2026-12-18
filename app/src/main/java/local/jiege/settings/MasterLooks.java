@@ -22,16 +22,16 @@ public final class MasterLooks {
 
     public static final int[] VISIBLE_FAMILIES = {FAMILY_OPPO, FAMILY_BASIC, FAMILY_HNCS, FAMILY_LUMIX, FAMILY_FILM,
         FAMILY_CANON, FAMILY_DARKTABLE, FAMILY_LEICA};
-    public static final String[] FAMILY_LABELS = {"OPPO", "基础", "HNCS", "Lumix", "胶片", "Canon", "Darktable", "Leica M9"};
+    public static final String[] FAMILY_LABELS = {"OPPO", "Podstawowe", "HNCS", "Lumix", "Klisza", "Canon", "Darktable", "Leica M9"};
     public static final String[] FAMILY_SUMMARIES = {
-        "原厂大师模式色彩",
-        "场景色彩经 Adobe Standard 标定后，只套一条传输曲线",
-        "哈苏自然色彩解决方案",
-        "松下 S9 照片风格",
-        "Spektrafilm 胶片模拟",
-        "佳能 EOS R5 照片风格",
-        "darktable 色调映射",
-        "徕卡 M9 矩阵与色调渲染",
+        "Fabryczna kolorystyka trybu Master",
+        "Kolory sceny skalibrowane profilem Adobe Standard z pojedynczą krzywą transferu",
+        "Rozwiązanie naturalnych barw Hasselblad (HNCS)",
+        "Style zdjęć Panasonic Lumix S9",
+        "Symulacja kliszy fotograficznej Spektrafilm",
+        "Style zdjęć Canon EOS R5",
+        "Mapowanie tonów darktable",
+        "Macierz barwna i renderowanie tonów Leica M9",
     };
 
     /** OPPO family: the stock master colour of a phone model (機型). Index 0 is the phone itself, the default. */
@@ -43,8 +43,8 @@ public final class MasterLooks {
         "monochrome", "l_monochrome", "l_monochrome_d", "l_monochrome_s", "leica_monochrome", "flat", "cinelike_d2", "cinelike_v2",
     };
     public static final String[] LUMIX_LABELS = {
-        "标准", "鲜艳", "自然", "风光", "人像", "L.ClassicNeo", "709 Like",
-        "单色", "L.单色", "L.单色 D", "L.单色 S", "徕卡单色", "Flat", "Cinelike D2", "Cinelike V2",
+        "Standard", "Żywy", "Naturalny", "Krajobraz", "Portret", "L.ClassicNeo", "709 Like",
+        "Monochromatyczny", "L.Monochrome", "L.Monochrome D", "L.Monochrome S", "Leica Monochrome", "Flat", "Cinelike D2", "Cinelike V2",
     };
 
     public static final String[] FILM_IDS = {
@@ -94,26 +94,26 @@ public final class MasterLooks {
     };
 
     public static final String[] FILM_SUMMARIES = {
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "反转片 · 直接扫描",
-        "反转片 · 直接扫描",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "反转片 · 直接扫描",
-        "负片 · 可选择相纸或电影拷贝",
-        "反转片 · 直接扫描",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝",
-        "负片 · 可选择相纸或电影拷贝"
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Slajd · skan bezpośredni",
+        "Slajd · skan bezpośredni",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Slajd · skan bezpośredni",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Slajd · skan bezpośredni",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej",
+        "Negatyw · wybór papieru lub kopii kinowej"
     };
 
     public static final String[] FILM_DEFAULT_PRINTS = {
@@ -152,7 +152,7 @@ public final class MasterLooks {
     };
 
     public static final String[] PRINT_LABELS = {
-        "默认搭配",
+        "Domyślne połączenie",
         "Fujifilm Crystal Archive Type II",
         "Kodak 2383 Color Print",
         "Kodak 2393 Color Print",
@@ -177,11 +177,11 @@ public final class MasterLooks {
     }
 
     public static final String[] CANON_IDS = {"standard", "portrait", "landscape", "neutral", "faithful", "monochrome"};
-    public static final String[] CANON_LABELS = {"标准", "人像", "风光", "中性", "可靠设置", "单色"};
+    public static final String[] CANON_LABELS = {"Standard", "Portret", "Krajobraz", "Neutralny", "Wierny", "Monochromatyczny"};
 
-    public static final String[] HNCS_INTENT_LABELS = {"标准", "复制"};
-    public static final String[] HNCS_INTENT_SUMMARIES = {"日常照片的色彩呈现", "用于原物色彩还原的复制映射"};
-    public static final String[] HNCS_CURVE_LABELS = {"标准", "复制"};
+    public static final String[] HNCS_INTENT_LABELS = {"Standard", "Reprodukcja"};
+    public static final String[] HNCS_INTENT_SUMMARIES = {"Odwzorowanie barw do codziennych zdjęć", "Mapowanie reprodukcyjne do wiernego oddania kolorów obiektu"};
+    public static final String[] HNCS_CURVE_LABELS = {"Standard", "Reprodukcja"};
 
     public static String hncsLookId(int intent, int curve) {
         int i = clamp(intent, 2), c = clamp(curve, 2);
@@ -190,12 +190,12 @@ public final class MasterLooks {
     }
 
     public static final String[] BASIC_IDS = {"standard", "passthrough", "rec709", "gamma"};
-    public static final String[] BASIC_LABELS = {"标准", "直通", "Rec.709", "Gamma"};
+    public static final String[] BASIC_LABELS = {"Standard", "Bez krzywej", "Rec.709", "Gamma"};
     public static final String[] BASIC_SUMMARIES = {
-        "Lightroom 渲染 DNG 的默认影调（ACR3 曲线），颜色比例不变",
-        "只有线性到显示的转换，没有影调曲线，画面偏平",
-        "Rec.709 OETF，暗部更深",
-        "幂函数曲线，指数可调（默认 2.4）",
+        "Domyślna krzywa tonalna Lightroom dla DNG (ACR3) bez zmiany proporcji barw",
+        "Tylko konwersja liniowa do przestrzeni ekranu bez krzywej tonalnej (płaski obraz)",
+        "Krzywa Rec.709 OETF z głębszymi cieniami",
+        "Krzywa potęgowa z regulowanym wykładnikiem (domyślnie 2,4)",
     };
 
     /**
@@ -220,27 +220,27 @@ public final class MasterLooks {
 
     private static final Param[] NO_PARAMS = {};
     private static final Param[] GAMMA_PARAMS = {
-        new Param(ModuleSettings.MASTER_BASIC_GAMMA, "Gamma 值", "", 100, 100, 400, 240),
+        new Param(ModuleSettings.MASTER_BASIC_GAMMA, "Wartość Gamma", "", 100, 100, 400, 240),
     };
     private static final Param[] SIGMOID_PARAMS = {
-        new Param(ModuleSettings.MASTER_SIGMOID_CONTRAST, "对比度", "", 100, 100, 300, 150),
-        new Param(ModuleSettings.MASTER_SIGMOID_HUE, "色相保持", "%", 1, 0, 100, 100),
+        new Param(ModuleSettings.MASTER_SIGMOID_CONTRAST, "Kontrast", "", 100, 100, 300, 150),
+        new Param(ModuleSettings.MASTER_SIGMOID_HUE, "Zachowanie odcienia", "%", 1, 0, 100, 100),
     };
     private static final Param[] FILMIC_PARAMS = {
-        new Param(ModuleSettings.MASTER_FILMIC_BLACK, "黑点", " EV", 100, -900, -400, -765),
-        new Param(ModuleSettings.MASTER_FILMIC_WHITE, "白点", " EV", 100, 200, 700, 456),
+        new Param(ModuleSettings.MASTER_FILMIC_BLACK, "Punkt czerni", " EV", 100, -900, -400, -765),
+        new Param(ModuleSettings.MASTER_FILMIC_WHITE, "Punkt bieli", " EV", 100, 200, 700, 456),
     };
     private static final Param[] AGX_PARAMS = {
-        new Param(ModuleSettings.MASTER_AGX_BLACK, "黑点", " EV", 100, -1200, -400, -1000),
-        new Param(ModuleSettings.MASTER_AGX_WHITE, "白点", " EV", 100, 400, 1000, 650),
-        new Param(ModuleSettings.MASTER_AGX_TOE, "趾部", "", 100, 100, 300, 150),
-        new Param(ModuleSettings.MASTER_AGX_SHOULDER, "肩部", "", 100, 100, 500, 330),
+        new Param(ModuleSettings.MASTER_AGX_BLACK, "Punkt czerni", " EV", 100, -1200, -400, -1000),
+        new Param(ModuleSettings.MASTER_AGX_WHITE, "Punkt bieli", " EV", 100, 400, 1000, 650),
+        new Param(ModuleSettings.MASTER_AGX_TOE, "Cienie (toe)", "", 100, 100, 300, 150),
+        new Param(ModuleSettings.MASTER_AGX_SHOULDER, "Światła (shoulder)", "", 100, 100, 500, 330),
     };
     /** Negative film: CMY density in percent (the baker's CMY density, not a look parameter). */
     public static final Param[] FILM_DENSITY_PARAMS = {
-        new Param(ModuleSettings.MASTER_FILM_DENSITY_C, "青密度", "%", 1, 50, 150, 100),
-        new Param(ModuleSettings.MASTER_FILM_DENSITY_M, "品密度", "%", 1, 50, 150, 100),
-        new Param(ModuleSettings.MASTER_FILM_DENSITY_Y, "黄密度", "%", 1, 50, 150, 100),
+        new Param(ModuleSettings.MASTER_FILM_DENSITY_C, "Gęstość cyjanu (C)", "%", 1, 50, 150, 100),
+        new Param(ModuleSettings.MASTER_FILM_DENSITY_M, "Gęstość magenty (M)", "%", 1, 50, 150, 100),
+        new Param(ModuleSettings.MASTER_FILM_DENSITY_Y, "Gęstość żółci (Y)", "%", 1, 50, 150, 100),
     };
 
     /** The adjustable parameters of a look id (empty for looks without any). */
