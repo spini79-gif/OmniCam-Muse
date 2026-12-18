@@ -12,8 +12,8 @@ public final class LaunchModes {
         "night", "telephoto", "xpan", "tiltShift", "masterVideo", "longExposure", "panorama", "slowVideo", "fastVideo",
     };
     public static final String[] LABELS = {
-        "照片", "人像", "视频", "大师", "理光 GR", "POP", "哈苏超清",
-        "夜景", "长焦", "XPAN", "移轴", "大师视频", "长曝光", "全景", "慢动作", "延时摄影",
+        "Zdjęcie", "Portret", "Wideo", "Master", "Ricoh GR", "POP", "Hasselblad Hi-Res",
+        "Noc", "Teleobiektyw", "XPAN", "Tilt-Shift", "Wideo Master", "Długa ekspozycja", "Panorama", "Zwolnione tempo", "Timelapse",
     };
 
     private LaunchModes() {}
