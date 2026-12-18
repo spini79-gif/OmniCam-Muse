@@ -56,7 +56,10 @@ jobs:
       - name: Build and pack DUAL PL/EN module
         env:
           OMNICAM_KEYSTORE: ${{ github.workspace }}/port.keystore
+          OMNICAM_STORE_PASSWORD: omnicampl
           OMNICAM_KEYSTORE_PASSWORD: omnicampl
+          OMNICAM_KEY_ALIAS: grport
+          OMNICAM_KEY_PASSWORD: omnicampl
         run: |
           sed -i 's/\r$//' ./gradlew
           chmod +x ./gradlew
