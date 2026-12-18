@@ -73,13 +73,13 @@ val MasterColorIcon: ImageVector = ImageVector.Builder(
 private class SubChoice(val family: Int, val title: String, val labels: Array<String>, val summaries: Array<String>?, val key: String)
 
 private val SUB_CHOICES = listOf(
-    SubChoice(MasterLooks.FAMILY_BASIC, "传输曲线", MasterLooks.BASIC_LABELS, MasterLooks.BASIC_SUMMARIES, ModuleSettings.MASTER_LOOK_BASIC),
-    SubChoice(MasterLooks.FAMILY_HNCS, "色彩映射", MasterLooks.HNCS_INTENT_LABELS, MasterLooks.HNCS_INTENT_SUMMARIES, ModuleSettings.MASTER_HNCS_INTENT),
-    SubChoice(MasterLooks.FAMILY_OPPO, "机型", MasterLooks.OPPO_LABELS, null, ModuleSettings.MASTER_LOOK_OPPO),
-    SubChoice(MasterLooks.FAMILY_LUMIX, "照片风格", MasterLooks.LUMIX_LABELS, null, ModuleSettings.MASTER_LOOK_LUMIX),
-    SubChoice(MasterLooks.FAMILY_FILM, "胶片", MasterLooks.FILM_LABELS, MasterLooks.FILM_SUMMARIES, ModuleSettings.MASTER_LOOK_FILM),
-    SubChoice(MasterLooks.FAMILY_CANON, "照片风格", MasterLooks.CANON_LABELS, null, ModuleSettings.MASTER_LOOK_CANON),
-    SubChoice(MasterLooks.FAMILY_DARKTABLE, "色调映射", MasterLooks.DARKTABLE_LABELS, null, ModuleSettings.MASTER_LOOK_DARKTABLE),
+    SubChoice(MasterLooks.FAMILY_BASIC, "Krzywa transferu", MasterLooks.BASIC_LABELS, MasterLooks.BASIC_SUMMARIES, ModuleSettings.MASTER_LOOK_BASIC),
+    SubChoice(MasterLooks.FAMILY_HNCS, "Mapowanie barw", MasterLooks.HNCS_INTENT_LABELS, MasterLooks.HNCS_INTENT_SUMMARIES, ModuleSettings.MASTER_HNCS_INTENT),
+    SubChoice(MasterLooks.FAMILY_OPPO, "Model", MasterLooks.OPPO_LABELS, null, ModuleSettings.MASTER_LOOK_OPPO),
+    SubChoice(MasterLooks.FAMILY_LUMIX, "Styl zdjęcia", MasterLooks.LUMIX_LABELS, null, ModuleSettings.MASTER_LOOK_LUMIX),
+    SubChoice(MasterLooks.FAMILY_FILM, "Klasyczny film", MasterLooks.FILM_LABELS, MasterLooks.FILM_SUMMARIES, ModuleSettings.MASTER_LOOK_FILM),
+    SubChoice(MasterLooks.FAMILY_CANON, "Styl zdjęcia", MasterLooks.CANON_LABELS, null, ModuleSettings.MASTER_LOOK_CANON),
+    SubChoice(MasterLooks.FAMILY_DARKTABLE, "Mapowanie tonów", MasterLooks.DARKTABLE_LABELS, null, ModuleSettings.MASTER_LOOK_DARKTABLE),
 )
 
 /**
@@ -119,7 +119,7 @@ fun MasterLookScreen(padding: PaddingValues, nestedScrollConnection: NestedScrol
         contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()),
     ) {
         item(key = "family") {
-            SmallTitle(text = "大师模式色彩")
+            SmallTitle(text = "Kolorystyka trybu Master")
             Card(modifier = cardModifier) {
                 MasterLooks.FAMILY_LABELS.forEachIndexed { index, label ->
                     val value = MasterLooks.VISIBLE_FAMILIES[index]
@@ -165,7 +165,7 @@ fun MasterLookScreen(padding: PaddingValues, nestedScrollConnection: NestedScrol
         if (family == MasterLooks.FAMILY_HNCS) {
             item(key = "hncs_curve") {
                 var curve by remember { mutableStateOf(store.getInt(ModuleSettings.MASTER_HNCS_CURVE)) }
-                SmallTitle(text = "色调曲线")
+                SmallTitle(text = "Krzywa tonalna")
                 Card(modifier = cardModifier) {
                     MasterLooks.HNCS_CURVE_LABELS.forEachIndexed { index, label ->
                         RadioButtonPreference(title = label, selected = curve == index, onClick = {
@@ -179,7 +179,7 @@ fun MasterLookScreen(padding: PaddingValues, nestedScrollConnection: NestedScrol
         if (family == MasterLooks.FAMILY_FILM && !MasterLooks.isPositiveFilm(film)) {
             item(key = "print") {
                 var paper by remember { mutableStateOf(store.getInt(ModuleSettings.MASTER_LOOK_PRINT)) }
-                SmallTitle(text = "相纸／电影拷贝")
+                SmallTitle(text = "Papier fotograficzny / kopia kinowa")
                 Card(modifier = cardModifier) {
                     MasterLooks.PRINT_LABELS.forEachIndexed { index, label ->
                         RadioButtonPreference(
@@ -209,11 +209,11 @@ fun MasterLookScreen(padding: PaddingValues, nestedScrollConnection: NestedScrol
         }
         if (parameters.isNotEmpty()) {
             item(key = "params") {
-                SmallTitle(text = "参数")
+                SmallTitle(text = "Parametry")
                 Card(modifier = cardModifier) {
                     parameters.forEach { SettingNumber(store, it, resetRevision) }
                     BasicComponent(
-                        title = "恢复默认",
+                        title = "Przywróć domyślne",
                         onClick = {
                             parameters.forEach { store.setInt(it.key, it.def) }
                             resetRevision += 1
@@ -223,11 +223,11 @@ fun MasterLookScreen(padding: PaddingValues, nestedScrollConnection: NestedScrol
             }
         }
         if (family != MasterLooks.FAMILY_OPPO) item(key = "mode") {
-            SmallTitle(text = "模式选择")
+            SmallTitle(text = "Wybór trybu")
             Card(modifier = cardModifier) {
                 RadioButtonPreference(
-                    title = "混合模式",
-                    summary = "把所选色彩按权重混入原厂大师色彩",
+                    title = "Tryb mieszania",
+                    summary = "Miesza wybrany profil barwny z fabrycznym profilem Master według wag",
                     selected = blend,
                     onClick = {
                         mode = MasterLooks.MODE_BLEND
@@ -235,8 +235,8 @@ fun MasterLookScreen(padding: PaddingValues, nestedScrollConnection: NestedScrol
                     },
                 )
                 RadioButtonPreference(
-                    title = "替换模式",
-                    summary = "所选色彩完全替换原厂大师色彩",
+                    title = "Tryb zastąpienia",
+                    summary = "Wybrany profil barwny całkowicie zastępuje fabryczny profil Master",
                     selected = !blend,
                     onClick = {
                         mode = MasterLooks.MODE_REPLACE
@@ -246,19 +246,19 @@ fun MasterLookScreen(padding: PaddingValues, nestedScrollConnection: NestedScrol
             }
             AnimatedVisibility(visible = blend) {
                 Column {
-                    SmallTitle(text = "混合权重")
+                    SmallTitle(text = "Wagi mieszania")
                     Card(modifier = cardModifier) {
                         SettingPercent(
                             store = store,
                             key = ModuleSettings.MASTER_BLEND_TONE,
-                            title = "影调",
-                            summary = "0% 为原厂影调，100% 完全用所选色彩的影调",
+                            title = "Tonalność",
+                            summary = "0% oznacza tonalność fabryczną, 100% w pełni wybrany profil",
                         )
                         SettingPercent(
                             store = store,
                             key = ModuleSettings.MASTER_BLEND_COLOUR,
-                            title = "色彩",
-                            summary = "0% 为原厂色彩，100% 完全用所选色彩的色彩",
+                            title = "Kolor",
+                            summary = "0% oznacza kolor fabryczny, 100% w pełni wybrany profil",
                         )
                     }
                 }
@@ -279,7 +279,7 @@ fun MasterLookScreen(padding: PaddingValues, nestedScrollConnection: NestedScrol
                     val stored = store.getInt(ModuleSettings.MASTER_ALIGN)
                     mutableStateOf(if (MasterAlign.available(lookId, stored)) stored else MasterAlign.NONE)
                 }
-                SmallTitle(text = "曝光对齐")
+                SmallTitle(text = "Wyrównanie ekspozycji")
                 Card(modifier = cardModifier) {
                     MasterAlign.LABELS.forEachIndexed { index, label ->
                         if (!MasterAlign.available(lookId, index)) return@forEachIndexed
@@ -298,13 +298,13 @@ fun MasterLookScreen(padding: PaddingValues, nestedScrollConnection: NestedScrol
         }
         item(key = "credits") {
             val uriHandler = LocalUriHandler.current
-            SmallTitle(text = "致谢")
+            SmallTitle(text = "Podziękowania")
             Card(modifier = cardModifier) {
                 BasicComponent(
-                    title = "光子相机 PhotonCamera",
-                    summary = "Lumix、胶片、Canon、Darktable 等色彩引擎基于该开源项目\ngithub.com/bjzhou/PhotonCamera",
+                    title = "PhotonCamera",
+                    summary = "Silniki barw Lumix, Film, Canon i Darktable bazują na tym projekcie open source\ngithub.com",
                     endActions = { Icon(imageVector = MiuixIcons.Basic.ArrowRight, contentDescription = null, tint = MiuixTheme.colorScheme.onSurfaceVariantSummary) },
-                    onClick = { uriHandler.openUri("https://github.com/bjzhou/PhotonCamera") },
+                    onClick = { uriHandler.openUri("https://github.com") },
                 )
             }
         }
