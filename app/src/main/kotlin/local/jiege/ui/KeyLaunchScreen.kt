@@ -31,18 +31,18 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 internal fun LazyListScope.keyLaunchItems(store: SettingsStore, cardModifier: Modifier, onOpenModes: () -> Unit) {
     item(key = "keylaunch") {
         var on by remember { mutableStateOf(store.get(ModuleSettings.KEY_LAUNCH_MODE_ON)) }
-        SmallTitle(text = "快启键")
+        SmallTitle(text = "Przycisk szybkiego uruchamiania")
         Card(modifier = cardModifier) {
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.KEY_LAUNCH_MODE_ON,
-                title = "快启键指定模式",
-                summary = "用快启键打开相机时进入指定模式，不跟随上次使用的模式",
+                title = "Wybrany tryb dla przycisku szybkiego startu",
+                summary = "Otwiera aparat przyciskiem szybkiego startu w wybranym trybie zamiast ostatnio używanego",
                 onChange = { on = it },
             )
             AnimatedVisibility(visible = on) {
                 BasicComponent(
-                    title = "启动模式",
+                    title = "Tryb startowy",
                     summary = LaunchModes.label(store.getString(ModuleSettings.KEY_LAUNCH_MODE)),
                     endActions = { Icon(imageVector = MiuixIcons.Basic.ArrowRight, contentDescription = null, tint = MiuixTheme.colorScheme.onSurfaceVariantSummary) },
                     onClick = onOpenModes,
@@ -62,7 +62,7 @@ internal fun KeyLaunchModeScreen(padding: PaddingValues, nestedScroll: NestedScr
         contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()),
     ) {
         item(key = "modes") {
-            SmallTitle(text = "快启键打开的模式")
+            SmallTitle(text = "Tryb otwierany przyciskiem szybkiego startu")
             Card(modifier = cardModifier) {
                 LaunchModes.NAMES.forEachIndexed { index, name ->
                     RadioButtonPreference(
