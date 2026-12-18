@@ -48,9 +48,9 @@ public final class MasterFilterStore {
     private static final Map<String, String> CAMERA_NAMES = new LinkedHashMap<>();
 
     static {
-        CAMERA_NAMES.put(MasterLayout.STANDARD, "标准");
-        CAMERA_NAMES.put("qing_tou.bin", "清透");
-        CAMERA_NAMES.put("hu_po.bin", "琥珀");
+        CAMERA_NAMES.put(MasterLayout.STANDARD, "Standard");
+        CAMERA_NAMES.put("qing_tou.bin", "Klarowny");
+        CAMERA_NAMES.put("hu_po.bin", "Bursztynowy");
     }
 
     /** One line of the master filter list in the settings app. */
@@ -112,7 +112,7 @@ public final class MasterFilterStore {
     }
 
     public static File lutFile(File dir, String id) {
-        if (!MasterConfig.isImportId(id)) throw new IllegalArgumentException("Not an imported filter: " + id);
+        if (!MasterConfig.isImportId(id)) throw new IllegalArgumentException("To nie jest zaimportowany filtr: " + id);
         return new File(dir, LUT_PREFIX + id);
     }
 
@@ -241,11 +241,11 @@ public final class MasterFilterStore {
                 else if (entry.getName().startsWith(BACKUP_LUT)) luts.put(entry.getName().substring(BACKUP_LUT.length()), data);
             }
         }
-        if (configText == null) throw new IOException("Not a backup: config.txt missing");
+        if (configText == null) throw new IOException("To nie jest kopia zapasowa: brak pliku config.txt");
         MasterConfig config = MasterConfig.parse(configText);
         for (MasterConfig.Imported item : config.imported) {
             byte[] data = luts.get(item.id);
-            if (data == null || data.length != item.size) throw new IOException("Backup LUT missing or damaged: " + item.title);
+            if (data == null || data.length != item.size) throw new IOException("Brak lub uszkodzony plik LUT w kopii: " + item.title);
         }
         Set<String> keep = new HashSet<>();
         for (MasterConfig.Imported item : config.imported) {
@@ -279,7 +279,7 @@ public final class MasterFilterStore {
     /** Writes through a temporary file, so readers never see a partial file; readable by all. */
     private static void write(File file, byte[] data) throws IOException {
         File parent = file.getParentFile();
-        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("Cannot create " + parent);
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("Nie można utworzyć katalogu " + parent);
         File temp = new File(parent, file.getName() + ".tmp");
         try (OutputStream out = new FileOutputStream(temp)) {
             out.write(data);
@@ -287,7 +287,7 @@ public final class MasterFilterStore {
         temp.setReadable(true, false);
         if (!temp.renameTo(file)) {
             file.delete();
-            if (!temp.renameTo(file)) throw new IOException("Cannot write " + file);
+            if (!temp.renameTo(file)) throw new IOException("Nie można zapisać pliku " + file);
         }
     }
 
@@ -297,7 +297,7 @@ public final class MasterFilterStore {
         long total = 0;
         for (int n; (n = in.read(buffer)) > 0; ) {
             total += n;
-            if (total > limit) throw new IOException("Backup entry too large");
+            if (total > limit) throw new IOException("Plik w kopii zapasowej jest zbyt duży");
             out.write(buffer, 0, n);
         }
         return out.toByteArray();
