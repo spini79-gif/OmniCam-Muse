@@ -12,13 +12,13 @@ public final class MasterAlign {
     public static final int HIGH = 3;
     public static final int WHITE = 4;
 
-    public static final String[] LABELS = {"不对齐", "中灰", "中间调", "高光", "白点"};
+    public static final String[] LABELS = {"Bez wyrównania", "Szarość 18%", "Półtony", "Światła", "Punkt bieli"};
     public static final String[] SUMMARIES = {
-        "保持所选色彩自身的曝光",
-        "18% 灰的输出与原厂一致",
-        "中间调的平均明度与原厂一致",
-        "高光的平均明度与原厂一致",
-        "90% 漫反射白的输出与原厂一致",
+        "Zachowuje własną ekspozycję wybranego profilu barwnego",
+        "Poziom szarości 18% odpowiada profilowi fabrycznemu",
+        "Średnia jasność półtonów odpowiada profilowi fabrycznemu",
+        "Średnia jasność świateł odpowiada profilowi fabrycznemu",
+        "Poziom rozproszonej bieli 90% odpowiada profilowi fabrycznemu",
     };
 
     private MasterAlign() {}
