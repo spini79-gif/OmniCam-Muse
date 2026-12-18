@@ -94,7 +94,7 @@ internal fun SettingPercent(
     var value by remember { mutableStateOf(store.getInt(key)) }
     BasicComponent(
         title = title,
-        summary = if (summary == null) "$value%" else "$value%，$summary",
+        summary = if (summary == null) "$value%" else "$value%, $summary",
         bottomAction = {
             Slider(
                 value = value / 100f,
@@ -128,7 +128,7 @@ internal fun SettingNumber(store: SettingsStore, param: MasterLooks.Param, revis
     )
 }
 
-private val TAB_TITLES = arrayOf("主页", "拍摄", "大师色彩", "大师滤镜", "杂项")
+private val TAB_TITLES = arrayOf("Start", "Zdjęcia", "Kolor Master", "Filtry Master", "Inne")
 private const val TAB_HOME = 0
 private const val TAB_SHOOT = 1
 private const val TAB_MASTER_COLOUR = 2
@@ -141,7 +141,7 @@ private const val PAGE_KEY_MODE = 2
 private const val PAGE_SOFT_LIGHT = 3
 private const val PAGE_LOG = 4
 private const val PAGE_XPAN_CLEAN = 5
-private val PAGE_TITLES = mapOf(PAGE_PRESETS to "预设管理", PAGE_KEY_MODE to "启动模式", PAGE_SOFT_LIGHT to "大师物理柔光", PAGE_LOG to "日志", PAGE_XPAN_CLEAN to "XPan 取景净化")
+private val PAGE_TITLES = mapOf(PAGE_PRESETS to "Presety", PAGE_KEY_MODE to "Tryb startowy", PAGE_SOFT_LIGHT to "Fizyczna dyfuzja Master", PAGE_LOG to "Logi", PAGE_XPAN_CLEAN to "Czysty wizjer XPan")
 
 @Composable
 private fun SettingsScreen(store: SettingsStore) {
@@ -163,7 +163,7 @@ private fun SettingsScreen(store: SettingsStore) {
                 navigationIcon = {
                     if (onSubPage) {
                         IconButton(onClick = { page = PAGE_NONE }) {
-                            Icon(imageVector = BackIcon, contentDescription = "返回", tint = MiuixTheme.colorScheme.onSurface)
+                            Icon(imageVector = BackIcon, contentDescription = "Wstecz", tint = MiuixTheme.colorScheme.onSurface)
                         }
                     }
                 },
@@ -172,11 +172,11 @@ private fun SettingsScreen(store: SettingsStore) {
         },
         bottomBar = {
             NavigationBar {
-                NavigationBarItem(selected = tab == TAB_HOME, onClick = { select(TAB_HOME) }, icon = HomeIcon, label = "主页")
-                NavigationBarItem(selected = tab == TAB_SHOOT, onClick = { select(TAB_SHOOT) }, icon = CameraIcon, label = "拍摄")
-                NavigationBarItem(selected = tab == TAB_MASTER_COLOUR, onClick = { select(TAB_MASTER_COLOUR) }, icon = MasterColorIcon, label = "大师色彩")
-                NavigationBarItem(selected = tab == TAB_MASTER_FILTER, onClick = { select(TAB_MASTER_FILTER) }, icon = MiuixIcons.Basic.ArrowUpDown, label = "大师滤镜")
-                NavigationBarItem(selected = tab == TAB_MISC, onClick = { select(TAB_MISC) }, icon = MiuixIcons.Basic.Sidebar, label = "杂项")
+                NavigationBarItem(selected = tab == TAB_HOME, onClick = { select(TAB_HOME) }, icon = HomeIcon, label = "Start")
+                NavigationBarItem(selected = tab == TAB_SHOOT, onClick = { select(TAB_SHOOT) }, icon = CameraIcon, label = "Zdjęcia")
+                NavigationBarItem(selected = tab == TAB_MASTER_COLOUR, onClick = { select(TAB_MASTER_COLOUR) }, icon = MasterColorIcon, label = "Kolor Master")
+                NavigationBarItem(selected = tab == TAB_MASTER_FILTER, onClick = { select(TAB_MASTER_FILTER) }, icon = MiuixIcons.Basic.ArrowUpDown, label = "Filtry Master")
+                NavigationBarItem(selected = tab == TAB_MISC, onClick = { select(TAB_MISC) }, icon = MiuixIcons.Basic.Sidebar, label = "Inne")
             }
         },
     ) { padding ->
@@ -208,9 +208,9 @@ private fun LazyListScope.shootItems(store: SettingsStore, cardModifier: Modifie
     item(key = "filter_panel") {
         // Index = ModuleSettings.FILTER_PANEL_NONE / _SWIPE_UP / _LONG_PRESS.
         var trigger by remember { mutableStateOf(store.getInt(ModuleSettings.FILTER_PANEL_TRIGGER)) }
-        SmallTitle(text = "滤镜")
+        SmallTitle(text = "Filtry")
         Card(modifier = cardModifier) {
-            WindowDropdownPreference(listOf("无", "上滑", "长按"), trigger, "拉起快速切换滤镜面板") {
+            WindowDropdownPreference(listOf("Brak", "Przesunięcie w górę", "Długie przytrzymanie"), trigger, "Gest szybkiego panelu filtrów") {
                 trigger = it
                 store.setInt(ModuleSettings.FILTER_PANEL_TRIGGER, it)
             }
@@ -220,19 +220,19 @@ private fun LazyListScope.shootItems(store: SettingsStore, cardModifier: Modifie
         PhotoSection(store, cardModifier)
     }
     item(key = "highpixel") {
-        SmallTitle(text = "哈苏超清")
+        SmallTitle(text = "Hasselblad Hi-Res")
         Card(modifier = cardModifier) {
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.HIGH_PIXEL_EFFECTS,
-                title = "哈苏超清滤镜与调色盘",
-                summary = "使用拍照模式的滤镜、调色盘和柔光，入口在取景框角落",
+                title = "Filtry i paleta w Hasselblad Hi-Res",
+                summary = "Używa filtrów, palety barw i miękkiego światła z trybu zdjęcia; ikona w rogu wizjera",
             )
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.HIGH_PIXEL_200M_NO_FACE,
-                title = "哈苏超清200MP解除人脸识别门禁",
-                summary = "画面里没有大人脸也走真 200M 读出。仍需 1.0×、光线充足、非 HDR",
+                title = "Wyłącz blokadę wykrywania twarzy dla 200 MP",
+                summary = "Używa pełnego odczytu 200 MP także bez dużej twarzy w kadrze (wymaga 1,0×, dobrego światła i wyłączonego HDR)",
             )
         }
     }
@@ -242,25 +242,25 @@ private fun LazyListScope.shootItems(store: SettingsStore, cardModifier: Modifie
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.POP_SDR_STYLE,
-                title = "POP 使用 SDR 风格",
-                summary = "成片为 SDR，偏亮，是 CCD 风味。关闭则为 Ultra HDR",
+                title = "Styl SDR dla POP",
+                summary = "Jaśniejsze zdjęcia SDR w stylu matrycy CCD; wyłączone zapisuje Ultra HDR",
             )
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.POP_HIGH_PIXEL,
-                title = "POP 高像素",
-                summary = "光线充足时输出中像素，画面中有人脸时保持原尺寸",
+                title = "Wysoka rozdzielczość w POP",
+                summary = "W dobrym świetle zapisuje średnią rozdzielczość; przy wykrytej twarzy zachowuje oryginalną",
             )
         }
     }
     item(key = "video") {
-        SmallTitle(text = "视频")
+        SmallTitle(text = "Wideo")
         Card(modifier = cardModifier) {
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.VIDEO_FILTER_HIGH_SPEC,
-                title = "4K / 60fps 视频滤镜",
-                summary = "普通视频在 4K、60fps 下保留滤镜，不回退到 1080p30",
+                title = "Filtry wideo 4K / 60 kl./s",
+                summary = "Zachowuje filtry w zwykłym wideo 4K i 60 kl./s bez cofania do 1080p30",
             )
         }
     }
@@ -272,46 +272,46 @@ private fun LazyListScope.miscItems(store: SettingsStore, cardModifier: Modifier
     item(key = "shutter") {
         var always by remember { mutableStateOf(store.get(ModuleSettings.SHUTTER_ALWAYS)) }
         var customVolume by remember { mutableStateOf(store.get(ModuleSettings.SHUTTER_VOLUME_CUSTOM)) }
-        SmallTitle(text = "快门声")
+        SmallTitle(text = "Dźwięk migawki")
         Card(modifier = cardModifier) {
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.SHUTTER_ALWAYS,
-                title = "静音和震动时播放快门声",
-                summary = "需在 LSPosed 中对“系统框架”启用本模块",
+                title = "Odtwarzaj dźwięk migawki w trybie cichym i wibracji",
+                summary = "Wymaga włączenia modułu dla „Framework systemu” w LSPosed",
                 onChange = { always = it },
             )
             AnimatedVisibility(visible = always) {
                 Column {
-                    SettingSwitch(store = store, key = ModuleSettings.SHUTTER_IN_SILENT, title = "静音模式下播放")
-                    SettingSwitch(store = store, key = ModuleSettings.SHUTTER_IN_VIBRATE, title = "震动模式下播放")
+                    SettingSwitch(store = store, key = ModuleSettings.SHUTTER_IN_SILENT, title = "Odtwarzaj w trybie cichym")
+                    SettingSwitch(store = store, key = ModuleSettings.SHUTTER_IN_VIBRATE, title = "Odtwarzaj w trybie wibracji")
                 }
             }
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.SHUTTER_VOLUME_CUSTOM,
-                title = "快门声独立音量",
+                title = "Osobna głośność migawki",
                 onChange = { customVolume = it },
             )
             AnimatedVisibility(visible = customVolume) {
-                SettingPercent(store = store, key = ModuleSettings.SHUTTER_VOLUME, title = "快门声音量")
+                SettingPercent(store = store, key = ModuleSettings.SHUTTER_VOLUME, title = "Głośność migawki")
             }
         }
     }
     item(key = "modestate") {
-        SmallTitle(text = "按模式记忆")
+        SmallTitle(text = "Pamięć dla każdego trybu")
         Card(modifier = cardModifier) {
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.FLASH_PER_MODE,
-                title = "闪光灯按模式独立",
-                summary = "每个模式记住自己的闪光灯设置",
+                title = "Osobna lampa błyskowa dla każdego trybu",
+                summary = "Każdy tryb zapamiętuje własne ustawienie lampy błyskowej",
             )
             SettingSwitch(
                 store = store,
                 key = ModuleSettings.LIVE_PHOTO_PER_MODE,
-                title = "实况按模式独立",
-                summary = "每个模式记住自己的实况开关",
+                title = "Osobne Live Photo dla każdego trybu",
+                summary = "Każdy tryb zapamiętuje własny stan Live Photo",
             )
         }
     }
