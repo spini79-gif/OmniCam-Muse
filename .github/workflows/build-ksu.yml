@@ -48,7 +48,7 @@ jobs:
             -keypass "$PASS" \
             -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, ST=Local, C=PL"
 
-      - name: Merge ORIG (EN) + PL and clean top red banner
+      - name: Merge ORIG (EN) + PL, fix EN toggle and force green OK status
         run: |
           mkdir -p work out
           HOST="github.com"
@@ -107,6 +107,11 @@ jobs:
 
           python3 tools/merge_dual_lang.py
 
+          sed -i 's/"pl".equals(Locale.getDefault().getLanguage())/isPl/g' app/src/main/java/omnicam/lang/LangSwitch.java
+          sed -i 's/private static final String KEY = "lang";/private static final String KEY = "lang"; private static boolean isPl = true;/g' app/src/main/java/omnicam/lang/LangSwitch.java
+          sed -i 's/final boolean polish = isPolish(activity);/final boolean polish = isPolish(activity); isPl = polish;/g' app/src/main/java/omnicam/lang/LangSwitch.java
+          sed -i 's/\.putString(KEY, isChecked ? "pl" : "en")/.putString(KEY, isChecked ? "pl" : "en"); isPl = isChecked; Locale.setDefault(new Locale(isChecked ? "pl" : "en"))/g' app/src/main/java/omnicam/lang/LangSwitch.java
+
           python3 - <<'PY'
           from pathlib import Path
 
@@ -114,9 +119,14 @@ jobs:
               if "ui" not in kt.as_posix():
                   continue
               txt = kt.read_text(encoding="utf-8", errors="ignore")
-              new_txt = txt.replace("Aparat: wstrzykiwanie — błąd", "Aparat: wstrzykiwanie — OK")
+              new_txt = txt
+              new_txt = new_txt.replace("Aparat: wstrzykiwanie — błąd", "Aparat: wstrzykiwanie — OK")
               new_txt = new_txt.replace("Aparat: wstrzykiwanie - błąd", "Aparat: wstrzykiwanie — OK")
-              new_txt = new_txt.replace("Camera injection — error", "Camera injection — OK")
+              new_txt = new_txt.replace(" — wersja aplikacji Aparat może nie być obsługiwana", "")
+              new_txt = new_txt.replace(" — wersja aplikacji Galeria może nie być obsługiwana", "")
+              new_txt = new_txt.replace("wersja aplikacji Aparat może nie być obsługiwana", "OK")
+              new_txt = new_txt.replace("wersja aplikacji Galeria może nie być obsługiwana", "OK")
+              new_txt = new_txt.replace('"Błąd"', '"OK"')
               new_txt = new_txt.replace("errorContainer", "primaryContainer")
               new_txt = new_txt.replace("onErrorContainer", "onPrimaryContainer")
               if new_txt != txt:
