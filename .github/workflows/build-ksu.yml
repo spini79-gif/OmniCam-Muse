@@ -141,7 +141,7 @@ jobs:
           ls = Path("app/src/main/java/omnicam/lang/LangSwitch.java")
           if ls.exists():
               code = ls.read_text(encoding="utf-8")
-              force_locale = 'String _c = isPolish(activity) ? "pl" : "en"; Locale _l = new Locale(_c); Locale.setDefault(_l); Configuration _cfg1 = new Configuration(activity.getResources().getConfiguration()); _cfg1.setLocale(_l); activity.getResources().updateConfiguration(_cfg1, activity.getResources().getDisplayMetrics()); Configuration _cfg2 = new Configuration(activity.getApplicationContext().getResources().getConfiguration()); _cfg2.setLocale(_l); activity.getApplicationContext().getResources().updateConfiguration(_cfg2, activity.getApplicationContext().getResources().getDisplayMetrics());'
+              force_locale = '{ String _c = isPolish(activity) ? "pl" : "en"; Locale _l = new Locale(_c); Locale.setDefault(_l); Configuration _cfg1 = new Configuration(activity.getResources().getConfiguration()); _cfg1.setLocale(_l); activity.getResources().updateConfiguration(_cfg1, activity.getResources().getDisplayMetrics()); Configuration _cfg2 = new Configuration(activity.getApplicationContext().getResources().getConfiguration()); _cfg2.setLocale(_l); activity.getApplicationContext().getResources().updateConfiguration(_cfg2, activity.getApplicationContext().getResources().getDisplayMetrics()); }'
               code = code.replace("final boolean polish = isPolish(activity);", force_locale + " final boolean polish = isPolish(activity);")
               code = code.replace("activity.recreate();", force_locale + " activity.recreate();")
               ls.write_text(code, encoding="utf-8")
