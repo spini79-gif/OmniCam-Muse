@@ -51,9 +51,10 @@ jobs:
       - name: Download original English KSU module and source
         run: |
           mkdir -p work out
-          curl -fL "https://github.com" -o work/base.zip
+          REPO="benbaobaoshigemi/OmniCam-Muse"
+          curl -fL "https://github.com{REPO}/releases/download/4.4.4/OmniCam-Muse-4.4.4-200MP-KSU.zip" -o work/base.zip
           unzip -q work/base.zip -d work/en_apk
-          git clone --depth 1 https://github.com work/orig_src
+          git clone --depth 1 "https://github.com{REPO}.git" work/orig_src
 
       - name: Merge ORIG (EN) + PL and inject switch
         run: |
