@@ -103,7 +103,7 @@ jobs:
           sed -i 's/\r$//' ./gradlew
           chmod +x ./gradlew
           find . -name "*.sh" -exec sed -i 's/\r$//' {} + -exec chmod +x {} +
-          sh ./gradlew :app:assembleRelease --no-daemon
+          sh ./gradlew :app:assembleRelease --no-daemon --refresh-dependencies || sh ./gradlew :app:assembleRelease --no-daemon
 
           BUILD_TOOLS=$(ls -d /usr/local/lib/android/sdk/build-tools/* | sort -V | tail -n 1)
           ZIPALIGN="$BUILD_TOOLS/zipalign"
