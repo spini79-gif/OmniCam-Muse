@@ -48,15 +48,12 @@ jobs:
             -keypass "$PASS" \
             -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, ST=Local, C=PL"
 
-      - name: Merge clean EN + PL and force OK status on A17
+      - name: Merge ORIG (EN) + PL and inject switch
         run: |
           mkdir -p work out
           HOST="github.com"
           REPO="benbaobaoshigemi/OmniCam-Muse"
           git clone --depth 1 "https://$HOST/$REPO.git" work/orig_src
-          curl -fL "https://$HOST/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar" -o work/apktool.jar
-          java -jar work/apktool.jar d -r -f OmniCamMuse.apk -o work/orig_dec
-
           python3 - <<'PY'
           import re
           import subprocess
@@ -93,25 +90,9 @@ jobs:
                   )
               xml_path.write_text(xml_txt, encoding="utf-8")
           PY
-
           python3 tools/merge_dual_lang.py
 
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-
-          for kt in Path("app/src/main").rglob("*.kt"):
-              t = kt.read_text(encoding="utf-8", errors="ignore")
-              orig = t
-              t = re.sub(r'(\b(?:missing|unmatched)\w*\s*)>\s*0\b', 'false', t, flags=re.I)
-              t = re.sub(r'(\b(?:missing|unmatched)\w*\s*)!=\s*0\b', 'false', t, flags=re.I)
-              t = re.sub(r'0\s*<\s*(\b(?:missing|unmatched)\w*\b)', 'false', t, flags=re.I)
-              t = re.sub(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"', '"OmniCam Muse"', t)
-              if t != orig:
-                  kt.write_text(t, encoding="utf-8")
-          PY
-
-      - name: Build, transplant original Xposed engine, sign and pack
+      - name: Build, transplant all hook DEX folders, sign and pack
         env:
           OMNICAM_KEYSTORE: ${{ github.workspace }}/port.keystore
           OMNICAM_STORE_PASSWORD: ${{ secrets.OMNICAM_PASS }}
@@ -129,29 +110,20 @@ jobs:
           APKSIGNER="$BUILD_TOOLS/apksigner"
           PASS="${OMNICAM_STORE_PASSWORD:-omnicam123}"
 
+          HOST="github.com"
+          curl -fL "https://$HOST/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar" -o work/apktool.jar
+
           BUILT_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          java -jar work/apktool.jar d -r -f OmniCamMuse.apk -o work/orig_dec
           java -jar work/apktool.jar d -r -f "$BUILT_APK" -o work/new_dec
 
-          ORIG_PKG=$(find work/orig_dec -type d -path "*/local/jiege" | head -n 1)
-          NEW_PKG=$(find work/new_dec -type d -path "*/local/jiege" | head -n 1)
-          if [ -n "$ORIG_PKG" ] && [ -n "$NEW_PKG" ]; then
-            mkdir -p work/ui_backup
-            if [ -d "$NEW_PKG/ui" ]; then
-              cp -r "$NEW_PKG/ui/." work/ui_backup/
+          find work/new_dec -type d -path "*/local/jiege/hook" -exec rm -rf {} +
+          for d in work/orig_dec/smali*/local/jiege/hook; do
+            if [ -d "$d" ]; then
+              REL="${d#work/orig_dec/}"
+              mkdir -p "work/new_dec/$REL"
+              cp -r "$d/." "work/new_dec/$REL/"
             fi
-            rm -rf "$NEW_PKG"
-            mkdir -p "$NEW_PKG"
-            cp -r "$ORIG_PKG/." "$NEW_PKG/"
-            if [ -d work/ui_backup ]; then
-              rm -rf "$NEW_PKG/ui"
-              mkdir -p "$NEW_PKG/ui"
-              cp -r work/ui_backup/. "$NEW_PKG/ui/"
-            fi
-          fi
-
-          for sm in $(find work/new_dec -type f -path "*/local/jiege/ui/*.smali"); do
-            sed -i 's/Niedopasowane symbole: %d/Dopasowano symbole: OK/g' "$sm"
-            sed -i 's/Unmatched symbols: %d/Matched symbols: OK/g' "$sm"
           done
 
           java -jar work/apktool.jar b work/new_dec -o work/unsigned.apk
