@@ -92,7 +92,7 @@ jobs:
           PY
           python3 tools/merge_dual_lang.py
 
-      - name: Build, transplant binary hook DEX classes, sign and pack
+      - name: Build, transplant original Xposed engine, sign and pack
         env:
           OMNICAM_KEYSTORE: ${{ github.workspace }}/port.keystore
           OMNICAM_STORE_PASSWORD: ${{ secrets.OMNICAM_PASS }}
@@ -117,12 +117,21 @@ jobs:
           java -jar work/apktool.jar d -r -f OmniCamMuse.apk -o work/orig_dec
           java -jar work/apktool.jar d -r -f "$BUILT_APK" -o work/new_dec
 
-          ORIG_HOOK=$(find work/orig_dec -type d -path "*/local/jiege/hook" | head -n 1)
-          NEW_HOOK=$(find work/new_dec -type d -path "*/local/jiege/hook" | head -n 1)
-          if [ -n "$ORIG_HOOK" ] && [ -n "$NEW_HOOK" ]; then
-            rm -rf "$NEW_HOOK"
-            mkdir -p "$NEW_HOOK"
-            cp -r "$ORIG_HOOK/." "$NEW_HOOK/"
+          ORIG_PKG=$(find work/orig_dec -type d -path "*/local/jiege" | head -n 1)
+          NEW_PKG=$(find work/new_dec -type d -path "*/local/jiege" | head -n 1)
+          if [ -n "$ORIG_PKG" ] && [ -n "$NEW_PKG" ]; then
+            mkdir -p work/ui_backup
+            if [ -d "$NEW_PKG/ui" ]; then
+              cp -r "$NEW_PKG/ui/." work/ui_backup/
+            fi
+            rm -rf "$NEW_PKG"
+            mkdir -p "$NEW_PKG"
+            cp -r "$ORIG_PKG/." "$NEW_PKG/"
+            if [ -d work/ui_backup ]; then
+              rm -rf "$NEW_PKG/ui"
+              mkdir -p "$NEW_PKG/ui"
+              cp -r work/ui_backup/. "$NEW_PKG/ui/"
+            fi
           fi
 
           java -jar work/apktool.jar b work/new_dec -o work/unsigned.apk
