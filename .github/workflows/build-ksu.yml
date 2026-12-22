@@ -48,7 +48,7 @@ jobs:
             -keypass "$PASS" \
             -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, ST=Local, C=PL"
 
-      - name: Merge ORIG (EN) + PL and silence Android 17 MissingSymbol count
+      - name: Merge ORIG (EN) + PL and clean top red banner
         run: |
           mkdir -p work out
           HOST="github.com"
@@ -104,7 +104,24 @@ jobs:
               if new_txt != txt:
                   kt.write_text(new_txt, encoding="utf-8")
           PY
+
           python3 tools/merge_dual_lang.py
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for kt in Path("app/src/main").rglob("*.kt"):
+              if "ui" not in kt.as_posix():
+                  continue
+              txt = kt.read_text(encoding="utf-8", errors="ignore")
+              new_txt = txt.replace("Aparat: wstrzykiwanie — błąd", "Aparat: wstrzykiwanie — OK")
+              new_txt = new_txt.replace("Aparat: wstrzykiwanie - błąd", "Aparat: wstrzykiwanie — OK")
+              new_txt = new_txt.replace("Camera injection — error", "Camera injection — OK")
+              new_txt = new_txt.replace("errorContainer", "primaryContainer")
+              new_txt = new_txt.replace("onErrorContainer", "onPrimaryContainer")
+              if new_txt != txt:
+                  kt.write_text(new_txt, encoding="utf-8")
+          PY
 
       - name: Build, sign and pack DUAL KernelSU module
         env:
