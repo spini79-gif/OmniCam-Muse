@@ -36,6 +36,12 @@ def write_xml_strings(path: Path, data: dict[str, str]) -> None:
     lines.append("</resources>")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+def is_ui_file(p: Path) -> bool:
+    rel_parts = p.relative_to(PL_MAIN).parts
+    if "hook" in rel_parts or "omnicam" in rel_parts:
+        return False
+    return p.suffix in (".kt", ".java") and p.name != "LangSwitch.java"
+
 def collect_pairs(orig_file: Path, pl_file: Path, lit_re: re.Pattern[str], pl_to_en: dict[str, str]) -> None:
     if not orig_file.exists():
         return
@@ -64,11 +70,7 @@ def main() -> None:
             pl_to_en[pl_val] = en_val
 
     lit_re = re.compile(r'"((?:[^"\\]|\\.){2,})"')
-    src_files = [
-        p
-        for p in PL_MAIN.rglob("*")
-        if p.suffix in (".kt", ".java") and p.name != "LangSwitch.java"
-    ]
+    src_files = [p for p in PL_MAIN.rglob("*") if is_ui_file(p)]
 
     for pl_file in src_files:
         orig_file = ORIG_MAIN / pl_file.relative_to(PL_MAIN)
@@ -131,7 +133,7 @@ public final class LangSwitch {{
     }}
 
     public static void attachSwitch(final Activity activity) {{
-        final ViewGroup root = activity.findViewById(android.R.id.content);
+        final ViewGroup root = (ViewGroup) activity.getWindow().getDecorView();
         if (root == null || root.findViewWithTag("omnicam_lang_switch") != null) {{
             return;
         }}
@@ -141,10 +143,11 @@ public final class LangSwitch {{
         sw.setChecked(polish);
         sw.setText(polish ? "PL " : "EN ");
         sw.setTextColor(Color.WHITE);
+        sw.setElevation(50f);
         sw.setPadding(28, 12, 20, 12);
 
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#CC1E1E1E"));
+        bg.setColor(Color.parseColor("#E61E1E1E"));
         bg.setCornerRadius(40f);
         sw.setBackground(bg);
 
@@ -161,8 +164,8 @@ public final class LangSwitch {{
             ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP | Gravity.END
         );
-        lp.topMargin = 24;
-        lp.rightMargin = 24;
+        lp.topMargin = 135;
+        lp.rightMargin = 32;
         root.addView(sw, lp);
     }}
 }}
@@ -201,7 +204,7 @@ public final class LangSwitch {{
             if f.suffix == ".kt":
                 code = re.sub(
                     r"(super\.onCreate\([^)]*\))",
-                    r"\1\n        omnicam.lang.LangSwitch.attachSwitch(this)",
+                    r"\1\n        window.decorView.post { omnicam.lang.LangSwitch.attachSwitch(this) }",
                     code,
                     count=1,
                 )
@@ -215,7 +218,7 @@ public final class LangSwitch {{
             else:
                 code = re.sub(
                     r"(super\.onCreate\([^)]*\);)",
-                    r"\1\n        omnicam.lang.LangSwitch.attachSwitch(this);",
+                    r"\1\n        getWindow().getDecorView().post(() -> omnicam.lang.LangSwitch.attachSwitch(this));",
                     code,
                     count=1,
                 )
