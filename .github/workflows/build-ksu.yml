@@ -138,9 +138,12 @@ jobs:
                   it = iter(candidates)
                   src.write_text(lit_re.sub(lambda _: '"' + next(it) + '"', text), encoding="utf-8")
           PY
-          rm -rf "$GITHUB_WORKSPACE/app/src/main/java/hook"
-          cp -r "$GITHUB_WORKSPACE/work/orig_src/app/src/main/java/hook" "$GITHUB_WORKSPACE/app/src/main/java/hook"
-
+          ORIG_HOOK=$(find "$GITHUB_WORKSPACE/work/orig_src/app/src/main/java" -type d -name "hook" | head -n 1)
+          PL_HOOK=$(find "$GITHUB_WORKSPACE/app/src/main/java" -type d -name "hook" | head -n 1)
+          if [ -n "$ORIG_HOOK" ] && [ -n "$PL_HOOK" ]; then
+            rm -rf "$PL_HOOK"
+            cp -r "$ORIG_HOOK" "$PL_HOOK"
+          fi
           python3 tools/merge_dual_lang.py
 
       - name: Build and pack DUAL PL/EN module
