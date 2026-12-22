@@ -48,18 +48,103 @@ jobs:
             -keypass "$PASS" \
             -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, ST=Local, C=PL"
 
-      - name: Clone original English source
+      - name: Restore original hook symbols and merge PL/EN
         run: |
           mkdir -p work out
           HOST="github.com"
           REPO="benbaobaoshigemi/OmniCam-Muse"
           git clone --depth 1 "https://$HOST/$REPO.git" work/orig_src
+          python3 - <<'PY'
+          import re
+          import shutil
+          import subprocess
+          import zipfile
+          from pathlib import Path
 
-      - name: Merge ORIG (EN) + PL and inject switch
-        run: |
+          apk = Path("OmniCamMuse.apk")
+          build_tools = sorted(Path("/usr/local/lib/android/sdk/build-tools").iterdir())[-1]
+          aapt2 = str(build_tools / "aapt2")
+          dexdump = str(build_tools / "dexdump")
+
+          orig_main = Path("work/orig_src/app/src/main")
+          pl_main = Path("app/src/main")
+
+          res_dump = subprocess.check_output([aapt2, "dump", "resources", str(apk)], text=True, errors="ignore")
+          en_res = {}
+          cur_name = None
+          for line in res_dump.splitlines():
+              m_id = re.search(r"resource 0x[0-9a-f]+ string/([a-zA-Z0-9_]+)", line)
+              if m_id:
+                  cur_name = m_id.group(1)
+              elif cur_name:
+                  m_val = re.search(r'\(string\d+\)\s+"((?:[^"\\]|\\.)*)"', line)
+                  if m_val:
+                      en_res[cur_name] = m_val.group(1)
+                      cur_name = None
+
+          xml_path = orig_main / "res/values/strings.xml"
+          if xml_path.exists() and en_res:
+              xml_txt = xml_path.read_text(encoding="utf-8", errors="ignore")
+              for k, v in en_res.items():
+                  esc = v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                  xml_txt = re.sub(
+                      rf'(<string\s+name="{re.escape(k)}"[^>]*>)[^<]*(</string>)',
+                      rf"\g<1>{esc}\g<2>",
+                      xml_txt,
+                      flags=re.S,
+                  )
+              xml_path.write_text(xml_txt, encoding="utf-8")
+
+          dex_dir = Path("work/en_dex")
+          dex_dir.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(apk) as zf:
+              for name in zf.namelist():
+                  if name.endswith(".dex"):
+                      zf.extract(name, dex_dir)
+
+          class_strings = {}
+          for dex_file in sorted(dex_dir.glob("*.dex")):
+              dump = subprocess.check_output([dexdump, "-d", str(dex_file)], text=True, errors="ignore")
+              cur_cls = None
+              for line in dump.splitlines():
+                  m_cls = re.search(r"Class descriptor\s*:\s*'L([^;]+);'", line)
+                  if m_cls:
+                      cur_cls = m_cls.group(1).replace("/", ".")
+                      class_strings.setdefault(cur_cls, [])
+                  elif cur_cls and "const-string" in line:
+                      m_str = re.search(r'"((?:[^"\\]|\\.)*)"\s*//\s*string@', line)
+                      if m_str:
+                          class_strings[cur_cls].append(m_str.group(1))
+
+          lit_re = re.compile(r'"((?:[^"\\]|\\.)*)"')
+          for src in orig_main.rglob("*"):
+              if src.suffix not in (".kt", ".java"):
+                  continue
+              rel = src.relative_to(orig_main / "java") if (orig_main / "java") in src.parents else src
+              parts = list(rel.with_suffix("").parts)
+              if len(parts) < 2:
+                  continue
+              fqcn = ".".join(parts[1:])
+              candidates = []
+              for cls_name, vals in class_strings.items():
+                  if cls_name == fqcn or cls_name.startswith(fqcn + "$"):
+                      candidates.extend(vals)
+              text = src.read_text(encoding="utf-8", errors="ignore")
+              orig_lits = lit_re.findall(text)
+              if len(orig_lits) == len(candidates) and orig_lits:
+                  it = iter(candidates)
+                  src.write_text(lit_re.sub(lambda _: '"' + next(it) + '"', text), encoding="utf-8")
+
+          for hook_dir in orig_main.rglob("hook"):
+              if hook_dir.is_dir():
+                  target_hook = pl_main / hook_dir.relative_to(orig_main)
+                  if target_hook.exists():
+                      shutil.rmtree(target_hook)
+                  shutil.copytree(hook_dir, target_hook)
+          PY
           python3 tools/merge_dual_lang.py
 
-      - name: Build and pack DUAL PL/EN module
+      - name: Build and pack DUAL PL/EN module with auto-install APK
         env:
           OMNICAM_KEYSTORE: ${{ github.workspace }}/port.keystore
           OMNICAM_STORE_PASSWORD: ${{ secrets.OMNICAM_PASS }}
@@ -74,8 +159,11 @@ jobs:
           rm -rf work/mod_dual && mkdir -p work/mod_dual
           cp -r module/. work/mod_dual/
           BUILT_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          mkdir -p work/mod_dual/system/priv-app/OmniCamMuse
-          cp -f "$BUILT_APK" work/mod_dual/system/priv-app/OmniCamMuse/OmniCamMuse.apk
+          cp -f "$BUILT_APK" work/mod_dual/OmniCamMuse.apk
+          if [ -f work/mod_dual/customize.sh ]; then
+            sed -i 's/\r$//' work/mod_dual/customize.sh
+            printf '\nui_print "- Installing OmniCam Muse app..."\npm install -r "$MODPATH/OmniCamMuse.apk"\n' >> work/mod_dual/customize.sh
+          fi
           (cd work/mod_dual && zip -qr "$GITHUB_WORKSPACE/out/OmniCam-Muse-4.4.4-200MP-DUAL-KSU.zip" .)
 
       - name: Upload DUAL KernelSU module
