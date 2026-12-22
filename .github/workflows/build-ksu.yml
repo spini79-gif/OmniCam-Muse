@@ -110,7 +110,7 @@ jobs:
           sed -i 's/"pl".equals(Locale.getDefault().getLanguage())/isPl/g' app/src/main/java/omnicam/lang/LangSwitch.java
           sed -i 's/private static final String KEY = "lang";/private static final String KEY = "lang"; private static boolean isPl = true;/g' app/src/main/java/omnicam/lang/LangSwitch.java
           sed -i 's/final boolean polish = isPolish(activity);/final boolean polish = isPolish(activity); isPl = polish;/g' app/src/main/java/omnicam/lang/LangSwitch.java
-          sed -i 's/\.putString(KEY, isChecked ? "pl" : "en")/.putString(KEY, isChecked ? "pl" : "en"); isPl = isChecked; Locale.setDefault(new Locale(isChecked ? "pl" : "en"))/g' app/src/main/java/omnicam/lang/LangSwitch.java
+          sed -i 's/\.apply();/.apply(); isPl = isChecked; Locale.setDefault(new Locale(isChecked ? "pl" : "en"));/g' app/src/main/java/omnicam/lang/LangSwitch.java
 
           python3 - <<'PY'
           from pathlib import Path
