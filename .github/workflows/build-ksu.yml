@@ -110,9 +110,12 @@ jobs:
           APKSIGNER="$BUILD_TOOLS/apksigner"
           PASS="${OMNICAM_STORE_PASSWORD:-omnicam123}"
 
+          HOST="github.com"
+          curl -fL "https://$HOST/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar" -o work/apktool.jar
+
           BUILT_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          apktool d -r -f OmniCamMuse.apk -o work/orig_dec
-          apktool d -r -f "$BUILT_APK" -o work/new_dec
+          java -jar work/apktool.jar d -r -f OmniCamMuse.apk -o work/orig_dec
+          java -jar work/apktool.jar d -r -f "$BUILT_APK" -o work/new_dec
 
           ORIG_HOOK=$(find work/orig_dec -type d -path "*/local/jiege/hook" | head -n 1)
           NEW_HOOK=$(find work/new_dec -type d -path "*/local/jiege/hook" | head -n 1)
@@ -122,7 +125,7 @@ jobs:
             cp -r "$ORIG_HOOK/." "$NEW_HOOK/"
           fi
 
-          apktool b work/new_dec -o work/unsigned.apk
+          java -jar work/apktool.jar b work/new_dec -o work/unsigned.apk
           "$ZIPALIGN" -f 4 work/unsigned.apk work/aligned.apk
           "$APKSIGNER" sign \
             --ks "$OMNICAM_KEYSTORE" \
