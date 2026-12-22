@@ -12,7 +12,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -48,7 +48,7 @@ jobs:
             -keypass "$PASS" \
             -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, ST=Local, C=PL"
 
-      - name: Restore original hook symbols and merge PL/EN
+      - name: Merge ORIG (EN) + PL and inject switch
         run: |
           mkdir -p work out
           HOST="github.com"
@@ -56,18 +56,13 @@ jobs:
           git clone --depth 1 "https://$HOST/$REPO.git" work/orig_src
           python3 - <<'PY'
           import re
-          import shutil
           import subprocess
-          import zipfile
           from pathlib import Path
 
           apk = Path("OmniCamMuse.apk")
           build_tools = sorted(Path("/usr/local/lib/android/sdk/build-tools").iterdir())[-1]
           aapt2 = str(build_tools / "aapt2")
-          dexdump = str(build_tools / "dexdump")
-
           orig_main = Path("work/orig_src/app/src/main")
-          pl_main = Path("app/src/main")
 
           res_dump = subprocess.check_output([aapt2, "dump", "resources", str(apk)], text=True, errors="ignore")
           en_res = {}
@@ -94,57 +89,10 @@ jobs:
                       flags=re.S,
                   )
               xml_path.write_text(xml_txt, encoding="utf-8")
-
-          dex_dir = Path("work/en_dex")
-          dex_dir.mkdir(parents=True, exist_ok=True)
-          with zipfile.ZipFile(apk) as zf:
-              for name in zf.namelist():
-                  if name.endswith(".dex"):
-                      zf.extract(name, dex_dir)
-
-          class_strings = {}
-          for dex_file in sorted(dex_dir.glob("*.dex")):
-              dump = subprocess.check_output([dexdump, "-d", str(dex_file)], text=True, errors="ignore")
-              cur_cls = None
-              for line in dump.splitlines():
-                  m_cls = re.search(r"Class descriptor\s*:\s*'L([^;]+);'", line)
-                  if m_cls:
-                      cur_cls = m_cls.group(1).replace("/", ".")
-                      class_strings.setdefault(cur_cls, [])
-                  elif cur_cls and "const-string" in line:
-                      m_str = re.search(r'"((?:[^"\\]|\\.)*)"\s*//\s*string@', line)
-                      if m_str:
-                          class_strings[cur_cls].append(m_str.group(1))
-
-          lit_re = re.compile(r'"((?:[^"\\]|\\.)*)"')
-          for src in orig_main.rglob("*"):
-              if src.suffix not in (".kt", ".java"):
-                  continue
-              rel = src.relative_to(orig_main / "java") if (orig_main / "java") in src.parents else src
-              parts = list(rel.with_suffix("").parts)
-              if len(parts) < 2:
-                  continue
-              fqcn = ".".join(parts[1:])
-              candidates = []
-              for cls_name, vals in class_strings.items():
-                  if cls_name == fqcn or cls_name.startswith(fqcn + "$"):
-                      candidates.extend(vals)
-              text = src.read_text(encoding="utf-8", errors="ignore")
-              orig_lits = lit_re.findall(text)
-              if len(orig_lits) == len(candidates) and orig_lits:
-                  it = iter(candidates)
-                  src.write_text(lit_re.sub(lambda _: '"' + next(it) + '"', text), encoding="utf-8")
-
-          for hook_dir in orig_main.rglob("hook"):
-              if hook_dir.is_dir():
-                  target_hook = pl_main / hook_dir.relative_to(orig_main)
-                  if target_hook.exists():
-                      shutil.rmtree(target_hook)
-                  shutil.copytree(hook_dir, target_hook)
           PY
           python3 tools/merge_dual_lang.py
 
-      - name: Build and pack DUAL PL/EN module with auto-install APK
+      - name: Build, transplant binary hook DEX classes, sign and pack
         env:
           OMNICAM_KEYSTORE: ${{ github.workspace }}/port.keystore
           OMNICAM_STORE_PASSWORD: ${{ secrets.OMNICAM_PASS }}
@@ -156,10 +104,51 @@ jobs:
           chmod +x ./gradlew
           find . -name "*.sh" -exec sed -i 's/\r$//' {} + -exec chmod +x {} +
           sh ./gradlew :app:assembleRelease --no-daemon
+
+          BUILD_TOOLS=$(ls -d /usr/local/lib/android/sdk/build-tools/* | sort -V | tail -n 1)
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          PASS="${OMNICAM_STORE_PASSWORD:-omnicam123}"
+
+          HOST="github.com"
+          curl -fL "https://$HOST/JesusFreke/smali/releases/download/v2.5.2/baksmali-2.5.2.jar" -o work/baksmali.jar
+          curl -fL "https://$HOST/JesusFreke/smali/releases/download/v2.5.2/smali-2.5.2.jar" -o work/smali.jar
+
+          mkdir -p work/orig_apk work/new_apk work/orig_smali work/new_smali
+          unzip -q OmniCamMuse.apk -d work/orig_apk
+          BUILT_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          unzip -q "$BUILT_APK" -d work/new_apk
+
+          for d in work/orig_apk/classes*.dex; do
+            java -jar work/baksmali.jar d "$d" -o work/orig_smali
+          done
+
+          for d in work/new_apk/classes*.dex; do
+            BN=$(basename "$d" .dex)
+            mkdir -p "work/new_smali/$BN"
+            java -jar work/baksmali.jar d "$d" -o "work/new_smali/$BN"
+            if [ -d "work/new_smali/$BN/local/jiege/hook" ]; then
+              rm -rf "work/new_smali/$BN/local/jiege/hook"
+              mkdir -p "work/new_smali/$BN/local/jiege/hook"
+              cp -r work/orig_smali/local/jiege/hook/. "work/new_smali/$BN/local/jiege/hook/"
+            fi
+            rm -f "$d"
+            java -jar work/smali.jar a "work/new_smali/$BN" -o "$d"
+          done
+
+          (cd work/new_apk && zip -qr0 ../unsigned.apk . -i "resources.arsc" && zip -qr ../unsigned.apk . -x "resources.arsc" -x "META-INF/*")
+          "$ZIPALIGN" -f 4 work/unsigned.apk work/aligned.apk
+          "$APKSIGNER" sign \
+            --ks "$OMNICAM_KEYSTORE" \
+            --ks-pass "pass:$PASS" \
+            --ks-key-alias "$OMNICAM_KEY_ALIAS" \
+            --key-pass "pass:$PASS" \
+            --out work/final_dual.apk \
+            work/aligned.apk
+
           rm -rf work/mod_dual && mkdir -p work/mod_dual
           cp -r module/. work/mod_dual/
-          BUILT_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          cp -f "$BUILT_APK" work/mod_dual/OmniCamMuse.apk
+          cp -f work/final_dual.apk work/mod_dual/OmniCamMuse.apk
           if [ -f work/mod_dual/customize.sh ]; then
             sed -i 's/\r$//' work/mod_dual/customize.sh
             printf '\nui_print "- Installing OmniCam Muse app..."\npm install -r "$MODPATH/OmniCamMuse.apk"\n' >> work/mod_dual/customize.sh
