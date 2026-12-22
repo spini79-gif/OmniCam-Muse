@@ -100,11 +100,9 @@ jobs:
           import re
           from pathlib import Path
 
-          zh_re = re.compile(r"[\u4e00-\u9fff]+")
           for kt in Path("app/src/main").rglob("*.kt"):
               t = kt.read_text(encoding="utf-8", errors="ignore")
               orig = t
-              t = re.sub(r'(\b(?:missing|unmatched)\w*\s*)=\s*[^,\)\n]+', r'\g<1>= 0', t, flags=re.I)
               t = re.sub(r'(\b(?:missing|unmatched)\w*\s*)>\s*0\b', 'false', t, flags=re.I)
               t = re.sub(r'(\b(?:missing|unmatched)\w*\s*)!=\s*0\b', 'false', t, flags=re.I)
               t = re.sub(r'0\s*<\s*(\b(?:missing|unmatched)\w*\b)', 'false', t, flags=re.I)
