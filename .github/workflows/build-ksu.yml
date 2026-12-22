@@ -23,11 +23,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install Python packages and smali tools
-        run: |
-          pip install numpy pycryptodome
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq baksmali smali
+      - name: Install Python packages
+        run: pip install numpy pycryptodome
 
       - name: Install Android NDK and CMake
         run: |
@@ -113,29 +110,19 @@ jobs:
           APKSIGNER="$BUILD_TOOLS/apksigner"
           PASS="${OMNICAM_STORE_PASSWORD:-omnicam123}"
 
-          mkdir -p work/orig_apk work/new_apk work/orig_smali work/new_smali
-          unzip -q OmniCamMuse.apk -d work/orig_apk
           BUILT_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          unzip -q "$BUILT_APK" -d work/new_apk
+          apktool d -r -f OmniCamMuse.apk -o work/orig_dec
+          apktool d -r -f "$BUILT_APK" -o work/new_dec
 
-          for d in work/orig_apk/classes*.dex; do
-            baksmali d "$d" -o work/orig_smali
-          done
+          ORIG_HOOK=$(find work/orig_dec -type d -path "*/local/jiege/hook" | head -n 1)
+          NEW_HOOK=$(find work/new_dec -type d -path "*/local/jiege/hook" | head -n 1)
+          if [ -n "$ORIG_HOOK" ] && [ -n "$NEW_HOOK" ]; then
+            rm -rf "$NEW_HOOK"
+            mkdir -p "$NEW_HOOK"
+            cp -r "$ORIG_HOOK/." "$NEW_HOOK/"
+          fi
 
-          for d in work/new_apk/classes*.dex; do
-            BN=$(basename "$d" .dex)
-            mkdir -p "work/new_smali/$BN"
-            baksmali d "$d" -o "work/new_smali/$BN"
-            if [ -d "work/new_smali/$BN/local/jiege/hook" ]; then
-              rm -rf "work/new_smali/$BN/local/jiege/hook"
-              mkdir -p "work/new_smali/$BN/local/jiege/hook"
-              cp -r work/orig_smali/local/jiege/hook/. "work/new_smali/$BN/local/jiege/hook/"
-            fi
-            rm -f "$d"
-            smali a "work/new_smali/$BN" -o "$d"
-          done
-
-          (cd work/new_apk && zip -qr0 ../unsigned.apk . -i "resources.arsc" && zip -qr ../unsigned.apk . -x "resources.arsc" -x "META-INF/*")
+          apktool b work/new_dec -o work/unsigned.apk
           "$ZIPALIGN" -f 4 work/unsigned.apk work/aligned.apk
           "$APKSIGNER" sign \
             --ks "$OMNICAM_KEYSTORE" \
