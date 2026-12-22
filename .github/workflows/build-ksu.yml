@@ -48,7 +48,7 @@ jobs:
             -keypass "$PASS" \
             -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, ST=Local, C=PL"
 
-      - name: Merge ORIG (EN) + PL, fix ColorOS locale switch and remove error colors
+      - name: Merge ORIG (EN) + PL, fix ColorOS locale switch and turn all error colors green
         run: |
           mkdir -p work out
           HOST="github.com"
@@ -136,6 +136,10 @@ jobs:
               nt = nt.replace("onErrorContainer", "onPrimaryContainer")
               nt = nt.replace("errorContainer", "primaryContainer")
               nt = nt.replace("colorScheme.error", "colorScheme.primary")
+              for red_hex in ("0xFFFFB4AB", "0xFFF2B8B5", "0xFFBA1A1A", "0xFFE57373", "0xFFEF5350", "0xFFF44336"):
+                  nt = re.sub(red_hex, "0xFFA5D6A7", nt, flags=re.I)
+              for dark_red_hex in ("0xFF93000A", "0xFF410E0B", "0xFF690005", "0xFF371010", "0xFF3E1111"):
+                  nt = re.sub(dark_red_hex, "0xFF1B5E20", nt, flags=re.I)
               if nt != t:
                   kt.write_text(nt, encoding="utf-8")
 
