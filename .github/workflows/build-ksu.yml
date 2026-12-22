@@ -51,9 +51,16 @@ jobs:
       - name: Download original English KSU module and source
         run: |
           mkdir -p work out
-          GH="https://github.com"
+          HOST="github.com"
+          GH="https://$HOST"
+          API="https://api.$HOST"
           REPO="benbaobaoshigemi/OmniCam-Muse"
-          curl -fL "$GH/$REPO/releases/download/4.4.4/OmniCam-Muse-4.4.4-200MP-KSU.zip" -o work/base.zip
+          ZIP_URL=$(curl -s "$API/repos/$REPO/releases/latest" | python3 -c "import sys,json; data=json.load(sys.stdin); assets=[a['browser_download_url'] for a in data.get('assets',[]) if a['name'].endswith('.zip')]; print(assets[0] if assets else '')")
+          if [ -z "$ZIP_URL" ]; then
+            ZIP_URL=$(curl -s "$API/repos/$REPO/releases" | python3 -c "import sys,json; data=json.load(sys.stdin); assets=[a['browser_download_url'] for r in data for a in r.get('assets',[]) if a['name'].endswith('.zip')]; print(assets[0])")
+          fi
+          echo "Downloading: $ZIP_URL"
+          curl -fL "$ZIP_URL" -o work/base.zip
           unzip -q work/base.zip -d work/en_apk
           git clone --depth 1 "$GH/$REPO.git" work/orig_src
 
