@@ -48,12 +48,15 @@ jobs:
             -keypass "$PASS" \
             -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, ST=Local, C=PL"
 
-      - name: Merge ORIG (EN) + PL and inject switch
+      - name: Merge clean EN (from original APK) + PL and silence A17 symbol warnings
         run: |
           mkdir -p work out
           HOST="github.com"
           REPO="benbaobaoshigemi/OmniCam-Muse"
           git clone --depth 1 "https://$HOST/$REPO.git" work/orig_src
+          curl -fL "https://$HOST/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar" -o work/apktool.jar
+          java -jar work/apktool.jar d -r -f OmniCamMuse.apk -o work/orig_dec
+
           python3 - <<'PY'
           import re
           import subprocess
@@ -89,8 +92,73 @@ jobs:
                       flags=re.S,
                   )
               xml_path.write_text(xml_txt, encoding="utf-8")
+
+          en_strings = []
+          for smali in sorted(Path("work/orig_dec").rglob("*.smali")):
+              if "local/jiege/ui" not in smali.as_posix():
+                  continue
+              txt = smali.read_text(encoding="utf-8", errors="ignore")
+              for m in re.finditer(r'const-string(?:/jumbo)?\s+[vp]\d+,\s+"((?:[^"\\]|\\.)*)"', txt):
+                  s = m.group(1)
+                  if any("a" <= c.lower() <= "z" for c in s) and len(s) >= 2:
+                      en_strings.append(s)
+
+          zh_re = re.compile(r"[\u4e00-\u9fff]+")
+          for src in orig_main.rglob("*.kt"):
+              if "ui" not in src.as_posix():
+                  continue
+              t = src.read_text(encoding="utf-8", errors="ignore")
+              if zh_re.search(t):
+                  orig_lits = re.findall(r'"((?:[^"\\]|\\.)*)"', t)
+                  cand = [s for s in en_strings if not zh_re.search(s)]
+                  if len(orig_lits) <= len(cand):
+                      idx = 0
+                      def repl(m):
+                          global idx
+                          val = m.group(1)
+                          if zh_re.search(val) and idx < len(cand):
+                              rep = cand[idx]
+                              idx += 1
+                              return '"' + rep + '"'
+                          idx += 1
+                          return m.group(0)
+                      src.write_text(re.sub(r'"((?:[^"\\]|\\.)*)"', repl, t), encoding="utf-8")
+
+          for ui_kt in Path("app/src/main").rglob("*.kt"):
+              if "ui" not in ui_kt.as_posix():
+                  continue
+              code = ui_kt.read_text(encoding="utf-8", errors="ignore")
+              code = re.sub(r'\bmissingSymbols\s*>\s*0\b', 'false', code)
+              code = re.sub(r'\bsymbolsMissing\s*>\s*0\b', 'false', code)
+              code = re.sub(r'\bmissingCount\s*>\s*0\b', 'false', code)
+              code = re.sub(r'\bmissing\s*>\s*0\b', 'false', code)
+              ui_kt.write_text(code, encoding="utf-8")
           PY
           python3 tools/merge_dual_lang.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          zh_re = re.compile(r"[\u4e00-\u9fff]")
+          en_from_apk = {}
+          for smali in Path("work/orig_dec").rglob("*.smali"):
+              if "local/jiege/ui" in smali.as_posix():
+                  txt = smali.read_text(encoding="utf-8", errors="ignore")
+                  for m in re.finditer(r'const-string(?:/jumbo)?\s+[vp]\d+,\s+"((?:[^"\\]|\\.)*)"', txt):
+                      val = m.group(1)
+                      if not zh_re.search(val) and len(val) > 2:
+                          en_from_apk[val.lower()] = val
+
+          for kt in Path("app/src/main").rglob("*.kt"):
+              if "ui" not in kt.as_posix():
+                  continue
+              t = kt.read_text(encoding="utf-8", errors="ignore")
+              t = re.sub(r'\bmissingSymbols\s*>\s*0\b', 'false', t)
+              t = re.sub(r'\bsymbolsMissing\s*>\s*0\b', 'false', t)
+              t = re.sub(r'\bmissingCount\s*>\s*0\b', 'false', t)
+              t = re.sub(r'\bmissing\s*>\s*0\b', 'false', t)
+              t = re.sub(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"', '"OmniCam Muse"', t)
+              kt.write_text(t, encoding="utf-8")
+          PY
 
       - name: Build, transplant original Xposed engine, sign and pack
         env:
@@ -110,11 +178,7 @@ jobs:
           APKSIGNER="$BUILD_TOOLS/apksigner"
           PASS="${OMNICAM_STORE_PASSWORD:-omnicam123}"
 
-          HOST="github.com"
-          curl -fL "https://$HOST/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar" -o work/apktool.jar
-
           BUILT_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          java -jar work/apktool.jar d -r -f OmniCamMuse.apk -o work/orig_dec
           java -jar work/apktool.jar d -r -f "$BUILT_APK" -o work/new_dec
 
           ORIG_PKG=$(find work/orig_dec -type d -path "*/local/jiege" | head -n 1)
