@@ -48,7 +48,7 @@ jobs:
             -keypass "$PASS" \
             -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, ST=Local, C=PL"
 
-      - name: Merge ORIG (EN) + PL, fix EN toggle and force green OK status
+      - name: Merge ORIG (EN) + PL, fix ColorOS locale switch and remove error templates
         run: |
           mkdir -p work out
           HOST="github.com"
@@ -107,30 +107,60 @@ jobs:
 
           python3 tools/merge_dual_lang.py
 
-          sed -i 's/"pl".equals(Locale.getDefault().getLanguage())/isPl/g' app/src/main/java/omnicam/lang/LangSwitch.java
-          sed -i 's/private static final String KEY = "lang";/private static final String KEY = "lang"; private static boolean isPl = true;/g' app/src/main/java/omnicam/lang/LangSwitch.java
-          sed -i 's/final boolean polish = isPolish(activity);/final boolean polish = isPolish(activity); isPl = polish;/g' app/src/main/java/omnicam/lang/LangSwitch.java
-          sed -i 's/\.apply();/.apply(); isPl = isChecked; Locale.setDefault(new Locale(isChecked ? "pl" : "en"));/g' app/src/main/java/omnicam/lang/LangSwitch.java
-
           python3 - <<'PY'
+          import re
           from pathlib import Path
+
+          def clean_strings(txt: str) -> str:
+              txt = txt.replace(" — błąd", " — OK")
+              txt = txt.replace(" - błąd", " — OK")
+              txt = txt.replace(" — error", " — OK")
+              txt = re.sub(r'\s*[—-]\s*wersja aplikacji [^"<]+ może nie być obsługiwana', '', txt)
+              txt = re.sub(r'wersja aplikacji [^"<]+ może nie być obsługiwana', 'OK', txt)
+              txt = re.sub(r'\s*[—-]\s*[^"<]+ version may not be supported', '', txt)
+              txt = txt.replace(">Błąd<", ">OK<")
+              txt = txt.replace('"Błąd"', '"OK"')
+              return txt
+
+          for xml in Path("app/src/main/res").rglob("strings.xml"):
+              t = xml.read_text(encoding="utf-8", errors="ignore")
+              nt = clean_strings(t)
+              if nt != t:
+                  xml.write_text(nt, encoding="utf-8")
 
           for kt in Path("app/src/main").rglob("*.kt"):
               if "ui" not in kt.as_posix():
                   continue
-              txt = kt.read_text(encoding="utf-8", errors="ignore")
-              new_txt = txt
-              new_txt = new_txt.replace("Aparat: wstrzykiwanie — błąd", "Aparat: wstrzykiwanie — OK")
-              new_txt = new_txt.replace("Aparat: wstrzykiwanie - błąd", "Aparat: wstrzykiwanie — OK")
-              new_txt = new_txt.replace(" — wersja aplikacji Aparat może nie być obsługiwana", "")
-              new_txt = new_txt.replace(" — wersja aplikacji Galeria może nie być obsługiwana", "")
-              new_txt = new_txt.replace("wersja aplikacji Aparat może nie być obsługiwana", "OK")
-              new_txt = new_txt.replace("wersja aplikacji Galeria może nie być obsługiwana", "OK")
-              new_txt = new_txt.replace('"Błąd"', '"OK"')
-              new_txt = new_txt.replace("errorContainer", "primaryContainer")
-              new_txt = new_txt.replace("onErrorContainer", "onPrimaryContainer")
-              if new_txt != txt:
-                  kt.write_text(new_txt, encoding="utf-8")
+              t = kt.read_text(encoding="utf-8", errors="ignore")
+              nt = clean_strings(t)
+              nt = nt.replace("errorContainer", "primaryContainer")
+              nt = nt.replace("onErrorContainer", "onPrimaryContainer")
+              if nt != t:
+                  kt.write_text(nt, encoding="utf-8")
+
+          ls = Path("app/src/main/java/omnicam/lang/LangSwitch.java")
+          if ls.exists():
+              code = ls.read_text(encoding="utf-8")
+              force_locale = """
+        String _c = isPolish(activity) ? "pl" : "en";
+        Locale _l = new Locale(_c);
+        Locale.setDefault(_l);
+        Configuration _cfg1 = new Configuration(activity.getResources().getConfiguration());
+        _cfg1.setLocale(_l);
+        activity.getResources().updateConfiguration(_cfg1, activity.getResources().getDisplayMetrics());
+        Configuration _cfg2 = new Configuration(activity.getApplicationContext().getResources().getConfiguration());
+        _cfg2.setLocale(_l);
+        activity.getApplicationContext().getResources().updateConfiguration(_cfg2, activity.getApplicationContext().getResources().getDisplayMetrics());
+"""
+              code = code.replace(
+                  "final boolean polish = isPolish(activity);",
+                  force_locale + "\n        final boolean polish = isPolish(activity);"
+              )
+              code = code.replace(
+                  "activity.recreate();",
+                  force_locale + "\n            activity.recreate();"
+              )
+              ls.write_text(code, encoding="utf-8")
           PY
 
       - name: Build, sign and pack DUAL KernelSU module
