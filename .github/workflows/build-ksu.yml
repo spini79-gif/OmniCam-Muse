@@ -28,36 +28,34 @@ jobs:
 
       - name: Install Android NDK and CMake
         run: |
-          sdkmanager "ndk;29.0.14206865" "cmake;3.22.1" "platforms;android-36" || true
+          sdkmanager "ndk;29.0.14206865" "cmake;3.22.1" "platforms;android-36"
           yes | sdkmanager --licenses || true
 
       - name: Generate signing keystore
         env:
           KEYSTORE_PASS: ${{ secrets.OMNICAM_PASS }}
         run: |
+          PASS="${KEYSTORE_PASS:-omnicam123}"
+          rm -f port.keystore
           keytool -genkeypair -v \
-            -keystore "$GITHUB_WORKSPACE/port.keystore" \
+            -keystore port.keystore \
             -alias grport \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass:env KEYSTORE_PASS -keypass:env KEYSTORE_PASS \
-            -dname "CN=OmniCamPL,O=Community,C=PL"
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$PASS" \
+            -keypass "$PASS" \
+            -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, ST=Local, C=PL"
 
-      - name: Download base Muse KernelSU module
+      - name: Download original English KSU module and source
         run: |
           mkdir -p work out
-          HOST="filarkiv-7k3m.duckdns.org"
-          FILE="OmniCam-Muse-4.4.4-200MP-KSU.zip"
-          curl -fL -o work/base.zip "https://${HOST}/download/${FILE}"
+          curl -fL "https://github.com" -o work/base.zip
+          unzip -q work/base.zip -d work/en_apk
+          git clone --depth 1 https://github.com work/orig_src
 
       - name: Merge ORIG (EN) + PL and inject switch
         run: |
-          rm -rf "$GITHUB_WORKSPACE/work/orig_src" "$GITHUB_WORKSPACE/work/en_apk" "$GITHUB_WORKSPACE/work/en_dex"
-          GH_HOST="github.com"
-          OWNER="benbaobaoshigemi"
-          REPO="OmniCam-Muse"
-          git clone --depth 1 "https://${GH_HOST}/${OWNER}/${REPO}.git" "$GITHUB_WORKSPACE/work/orig_src"
-          mkdir -p "$GITHUB_WORKSPACE/work/en_apk"
-          unzip -q "$GITHUB_WORKSPACE/work/base.zip" -d "$GITHUB_WORKSPACE/work/en_apk"
           python3 - <<'PY'
           import re
           import subprocess
@@ -76,11 +74,11 @@ jobs:
           en_res = {}
           cur_name = None
           for line in res_dump.splitlines():
-              m_id = re.search(r"resource 0x[0-9a-f]+ string/([^\s]+)", line)
+              m_id = re.search(r"resource 0x[0-9a-f]+ string/([a-zA-Z0-9_]+)", line)
               if m_id:
                   cur_name = m_id.group(1)
               elif cur_name:
-                  m_val = re.search(r'\(string\d*\)\s+"((?:[^"\\]|\\.)*)"', line)
+                  m_val = re.search(r'\(string\d+\)\s+"((?:[^"\\]|\\.)*)"', line)
                   if m_val:
                       en_res[cur_name] = m_val.group(1)
                       cur_name = None
@@ -91,7 +89,7 @@ jobs:
               for k, v in en_res.items():
                   esc = v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                   xml_txt = re.sub(
-                      rf'(<string\s+name="{re.escape(k)}"[^>]*>).*?(</string>)',
+                      rf'(<string\s+name="{re.escape(k)}"[^>]*>)[^<]*(</string>)',
                       rf"\g<1>{esc}\g<2>",
                       xml_txt,
                       flags=re.S,
@@ -102,15 +100,15 @@ jobs:
           dex_dir.mkdir(parents=True, exist_ok=True)
           with zipfile.ZipFile(apk) as zf:
               for name in zf.namelist():
-                  if re.fullmatch(r"classes\d*\.dex", name):
-                      (dex_dir / name).write_bytes(zf.read(name))
+                  if name.endswith(".dex"):
+                      zf.extract(name, dex_dir)
 
-          class_strings: dict[str, list[str]] = {}
-          for dex in sorted(dex_dir.glob("*.dex")):
-              out = subprocess.check_output([dexdump, "-d", str(dex)], text=True, errors="ignore")
+          class_strings = {}
+          for dex_file in sorted(dex_dir.glob("*.dex")):
+              dump = subprocess.check_output([dexdump, "-d", str(dex_file)], text=True, errors="ignore")
               cur_cls = None
-              for line in out.splitlines():
-                  m_cls = re.search(r"Class descriptor\s*:\s*'L([^']+);'", line)
+              for line in dump.splitlines():
+                  m_cls = re.search(r"Class descriptor\s*:\s*'L([^;]+);'", line)
                   if m_cls:
                       cur_cls = m_cls.group(1).replace("/", ".")
                       class_strings.setdefault(cur_cls, [])
@@ -119,18 +117,18 @@ jobs:
                       if m_str:
                           class_strings[cur_cls].append(m_str.group(1))
 
-          lit_re = re.compile(r'"((?:[^"\\]|\\.){2,})"')
+          lit_re = re.compile(r'"((?:[^"\\]|\\.)*)"')
           for src in orig_main.rglob("*"):
               if src.suffix not in (".kt", ".java"):
                   continue
-              rel = src.relative_to(orig_main).with_suffix("")
-              parts = rel.parts
+              rel = src.relative_to(orig_main / "java") if (orig_main / "java") in src.parents else src
+              parts = list(rel.with_suffix("").parts)
               if len(parts) < 2:
                   continue
               fqcn = ".".join(parts[1:])
               candidates = []
               for cls_name, vals in class_strings.items():
-                  if cls_name == fqcn or cls_name.startswith(fqcn + "$") or cls_name.startswith(fqcn + "Kt"):
+                  if cls_name == fqcn or cls_name.startswith(fqcn + "$"):
                       candidates.extend(vals)
               text = src.read_text(encoding="utf-8", errors="ignore")
               orig_lits = lit_re.findall(text)
@@ -138,12 +136,6 @@ jobs:
                   it = iter(candidates)
                   src.write_text(lit_re.sub(lambda _: '"' + next(it) + '"', text), encoding="utf-8")
           PY
-          ORIG_HOOK=$(find "$GITHUB_WORKSPACE/work/orig_src/app/src/main/java" -type d -name "hook" | head -n 1)
-          PL_HOOK=$(find "$GITHUB_WORKSPACE/app/src/main/java" -type d -name "hook" | head -n 1)
-          if [ -n "$ORIG_HOOK" ] && [ -n "$PL_HOOK" ]; then
-            rm -rf "$PL_HOOK"
-            cp -r "$ORIG_HOOK" "$PL_HOOK"
-          fi
           python3 tools/merge_dual_lang.py
 
       - name: Build and pack DUAL PL/EN module
