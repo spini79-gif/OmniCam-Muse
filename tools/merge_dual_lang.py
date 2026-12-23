@@ -232,7 +232,6 @@ public final class LangSwitch {{
         );
         lp.topMargin = 135;
         lp.rightMargin = 32;
-        root.addView(sw, lp);
     }}
 }}
 """
